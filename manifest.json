@@ -1,0 +1,9 @@
+{
+  "id": "youtube-script-template",
+  "name": "Script Video Template Creator",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Crée des structures de templates pour scripts de vidéos internet à partir de quelques informations (thème, deadline, type, plateforme...)",
+  "author": "ChillaE",
+  "isDesktopOnly": false
+}

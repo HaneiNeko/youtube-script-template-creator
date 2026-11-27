@@ -1,0 +1,38 @@
+name: Build Obsidian Plugin
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify build output
+        run: |
+          if [ ! -f main.js ]; then
+            echo "Build failed: main.js not found"
+            exit 1
+          fi
+          if [ ! -f manifest.json ]; then
+            echo "Build failed: manifest.json not found"
+            exit 1
+          fi
+
+      - name: Run tests
+        run: npm test

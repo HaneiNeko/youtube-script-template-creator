@@ -1,0 +1,20 @@
+{
+  "name": "youtube-script-template",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "esbuild src/main.ts --bundle --minify --platform=browser --target=es2020 --outfile=main.js --open",
+    "build": "esbuild src/main.ts --bundle --minify --platform=browser --target=es2020 --outfile=main.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "obsidian": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
