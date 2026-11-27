@@ -18,3 +18,11 @@ export interface VideoTemplateConfig {
   targetAudience?: string;
   keywords?: string;
 }
+
+export interface VideoTemplateSettings {
+  defaultFolder: string;
+  defaultType: VideoType;
+  defaultPlatform: Platform;
+  defaultTargetAudience: string;
+  defaultDuration: number;
+}

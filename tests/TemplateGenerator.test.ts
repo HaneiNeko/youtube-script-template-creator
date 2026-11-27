@@ -1,9 +1,10 @@
+import { describe, test, expect } from 'vitest';
 import { generateTemplateMarkdown, generateFileName } from '../src/TemplateGenerator';
-import { VideoTemplateConfig } from '../src/types';
+import type { VideoTemplateConfig } from '../src/types';
 
 describe('TemplateGenerator', () => {
   const theme = 'Comment organiser son espace de travail';
-  const config = {
+  const config: VideoTemplateConfig = {
     theme,
     type: 'tutoriel',
     platform: 'youtube',
@@ -27,7 +28,7 @@ describe('TemplateGenerator', () => {
   });
 
   test('génère une structure short', () => {
-    const shortConfig = {
+    const shortConfig: VideoTemplateConfig = {
       ...config,
       type: 'short',
       duration: 20,

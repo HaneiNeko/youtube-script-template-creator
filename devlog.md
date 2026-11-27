@@ -1,0 +1,90 @@
+# DevLog — Plugin Obsidian "Script Video Template Creator"
+
+## Résumé
+Ce journal de développement suit l'évolution du plugin du début à la fin, avec des entrées datées pour chaque étape majeure. Les modifications apportées sont décrites de manière claire et concise, sans altérer le fichier `specs.md`.
+
+---
+
+### 2026-11-27 — Initialisation du projet (Phase 0)
+- Création du dépôt Git local dans `C:\Users\ChillaE\Documents\Projects\Obsidian Plugins\`
+- Initialisation du fichier `.gitignore` avec exclusions standard (node_modules, builds, logs, OS files)
+- Création du fichier `specs.md` avec spécifications complètes du plugin
+- Création du fichier `devlog.md` pour suivre l'évolution du projet
+- Initialisation du dépôt Git (premier commit préparatoire)
+
+---
+
+### 2026-11-27 — Structure de base du projet (Phase 1)
+- Création du dossier `youtube-script-template/`
+- Création des fichiers de base :
+  - `manifest.json` (structure de base)
+  - `package.json` (scripts initiaux)
+  - `tsconfig.json` (TypeScript configuration)
+  - `esbuild.config.mjs` (configuration de build)
+- Création du dossier `src/` avec fichiers de base :
+  - `main.ts` (entry point vide)
+  - `types.ts` (interfaces de base)
+- Création du dossier `tests/` (vide)
+- Création du fichier `README.md` initial (structure de base)
+- Création du fichier `LICENSE` (MIT)
+- Création du dossier `.github/workflows/` (préparé pour CI)
+
+---
+
+### 2026-11-27 — Implémentation des phases 2 et 4
+- Phase 2 (Générateur de template) terminée : `src/TemplateGenerator.ts` avec variantes par type de vidéo et gestion des variables dynamiques
+- Phase 4 (Modal d'entrée utilisateur) terminée : `src/VideoTemplateModal.ts` avec 8 champs, validation et création de fichier
+- `src/main.ts` corrigé (imports regroupés en tête de fichier)
+- `tsconfig.json` corrigé (suppression du `paths` invalide vers `main.ts`)
+- Suppression du code mort : `src/settings.ts`, `esbuild.config.mjs`, `styles.css` (non utilisés par le build actuel)
+
+---
+
+### 2026-11-27 — Finalisation Phase 5 : Settings, Raccourci clavier, Intégration
+- Création de `src/settings.ts` : interface `VideoTemplateSettings`, `DEFAULT_SETTINGS`, `loadSettings()`, `saveSettings()`
+- Refonte de `src/main.ts` : 
+  - Chargement des settings au démarrage (`loadSettings()`)
+  - `SettingTab` complète utilisant l'API `Setting` d'Obsidian (dropdowns, text inputs)
+  - Persistance auto-save via `plugin.saveData()`
+  - Commandes avec raccourci clavier `Mod+Alt+V` (Ctrl+Alt+V / Cmd+Alt+V)
+- Refonte de `src/VideoTemplateModal.ts` :
+  - Accepte `VideoTemplateSettings` + thème optionnel
+  - Pré-remplit tous les champs depuis les settings (dossier, type, plateforme, durée, public)
+  - Utilise constantes partagées `VIDEO_TYPES` / `PLATFORMS` pour cohérence
+- Mise à jour `src/types.ts` : ajout interface `VideoTemplateSettings` typée
+- Création de `.gitignore` pour le plugin (node_modules, dist, main.js, logs)
+- Nettoyage : imports corrigés, types alignés, code mort supprimé
+
+---
+
+### 2026-11-27 — Préparation Phase 6 : Build et Tests (nécessite Node.js local)
+- **Node.js n'est pas installé dans cet environnement** - l'utilisateur doit l'installer localement
+- Commandes à exécuter localement :
+  1. Installer Node.js ≥ 18 (https://nodejs.org)
+  2. `cd youtube-script-template && npm install`
+  3. `npm run build` → génère `main.js`
+  4. `npm test` → lance les 5 tests Vitest (TemplateGenerator)
+
+---
+
+### 2026-11-27 — Phase 7 : Tests d'intégration manuels (vault Obsidian)
+- `manifest.json` et `main.js` copiés dans `C:\Users\ChillaE\AppData\Roaming\obsidian\plugins\youtube-script-template/`
+- **Test manuel requis (utilisateur)** : ouvrir Obsidian, activer le plugin via Paramètres > Plugins tiers, vérifier :
+  1. Plugin chargé sans erreur
+  2. Commande "Créer un nouveau template vidéo" ouvre le modal (raccourci `Mod+Alt+V`)
+  3. Validation du champ thème (obligatoire)
+  4. Génération du Markdown conforme aux spécifications
+  5. Variables dynamiques correctement remplacées
+  6. Différents types de vidéos (tutoriel, short, etc.)
+
+---
+
+### 2026-11-27 — Préparation Phase 8 : Documentation et finalisation
+- README.md complet (installation, usage, captures)
+- Version manifest.json / package.json
+- Git commit + push vers GitHub
+- GitHub Actions CI/CD
+
+---
+
+*Ce devlog sera mis à jour à chaque étape majeure du développement. Les prochaines entrées seront ajoutées après validation de l'étape en cours.*
