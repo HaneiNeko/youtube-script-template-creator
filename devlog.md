@@ -87,4 +87,21 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ---
 
-*Ce devlog sera mis à jour à chaque étape majeure du développement. Les prochaines entrées seront ajoutées après validation de l'étape en cours.*
+---
+
+### 2026-11-27 — Phase 6 terminée + commit de sauvegarde
+- `npm install` exécuté (Node.js v26.13.1, npm 11.20.0 détectés sur la machine)
+- `npm run build` : `main.js` généré avec succès (12 kb)
+- `npm test` : 5 tests Vitest passés
+- `tsc --noEmit` : compilation TypeScript stricte sans erreur
+- Corrections apportées :
+  - `src/main.ts` : type `PluginSettings` inexistant → `VideoTemplateSettings`
+  - `src/settings.ts` : re-export de `VideoTemplateSettings`
+  - `src/VideoTemplateModal.ts` : attribut `min` déplacé hors de `createEl`
+  - `tests/TemplateGenerator.test.ts` : imports vitest ajoutés, config typée
+  - `package.json` : scripts build/dev avec `--external:obsidian --external:electron`
+- Fichiers déployés dans le vault Obsidian (`AppData\Roaming\obsidian\plugins\youtube-script-template\`)
+- **Commit Git local `04fe84e`** : 9 fichiers (source, tests, devlog, .gitignore, package-lock.json)
+- **À faire avant de continuer** : test manuel du plugin dans Obsidian (Phase 7)
+
+---
