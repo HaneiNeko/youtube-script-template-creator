@@ -21,6 +21,7 @@ function styleField(el: HTMLElement, marginBottom = "8px"): void {
   el.style.marginBottom = marginBottom;
   el.style.padding = "6px";
   el.style.borderRadius = "4px";
+  el.style.paddingLeft = "8px";
 }
 
 const FLAGS: Record<AppLanguage, string> = {
@@ -113,8 +114,6 @@ export class VideoTemplateModal extends Modal {
       placeholder: ui.themePlaceholder,
       value: s.theme,
     });
-    styleField(themeInput);
-
     // Duration
     const durationInput = contentEl.createEl("input", {
       type: "number",
@@ -145,6 +144,7 @@ export class VideoTemplateModal extends Modal {
       value: s.deadline,
     });
     styleField(deadlineInput);
+    deadlineInput.style.paddingRight = "32px";
 
     // Audience
     const audienceInput = contentEl.createEl("input", {
