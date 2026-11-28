@@ -158,7 +158,17 @@ export class VideoTemplateModal extends Modal {
       const filePath = folderPath ? `${folderPath}/${fileName}` : fileName;
 
       try {
-        const file = await this.app.vault.create(filePath, markdown);
+        // Collision : ajoute un suffixe -1, -2, ... sans jamais écraser
+        const dotIndex = filePath.lastIndexOf(".");
+        const base = dotIndex === -1 ? filePath : filePath.slice(0, dotIndex);
+        const ext = dotIndex === -1 ? "" : filePath.slice(dotIndex);
+        let target = filePath;
+        let counter = 1;
+        while (this.app.vault.getAbstractFileByPath(target)) {
+          target = `${base}-${counter}${ext}`;
+          counter += 1;
+        }
+        const file = await this.app.vault.create(target, markdown);
         new Notice(`Template créé : ${file.path}`);
         this.close();
       } catch (error) {

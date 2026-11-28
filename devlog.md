@@ -117,6 +117,16 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ---
 
+### 2026-11-28 — Phase 8 (spec) finalisée : collision de fichiers + validation
+- `src/VideoTemplateModal.ts` : gestion des collisions de nom de fichier (spec Phase 5 « collision → suffixe ») :
+  - si `mon-theme.md` existe déjà → `mon-theme-1.md`, `-2`... sans jamais écraser un fichier existant
+  - décision utilisateur : **pas d'ouverture auto** de la note (comportement léger)
+- Rebuild `main.js` (12,3 ko, checksum `3e1e98e...`) + copie dans le vault
+- `npm test` 5/5 ✅ · `tsc --noEmit` ✅
+- Tests UI (checklist T1–T9) à confirmer par l'utilisateur dans Obsidian
+
+---
+
 ### 2026-11-27 — Phase 6 terminée + commit de sauvegarde
 - `npm install` exécuté (Node.js v26.13.1, npm 11.20.0 détectés sur la machine)
 - `npm run build` : `main.js` généré avec succès (12 kb)
