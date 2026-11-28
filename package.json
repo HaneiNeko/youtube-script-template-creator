@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "esbuild src/main.ts --bundle --minify --platform=browser --target=es2020 --external:obsidian --external:electron --external:@codemirror/legacy-modes/legacy/mode-spreadsheet --outfile=main.js --watch",
-    "build": "esbuild src/main.ts --bundle --minify --platform=browser --target=es2020 --external:obsidian --external:electron --external:@codemirror/legacy-modes/legacy/mode-spreadsheet --outfile=main.js",
+    "dev": "esbuild src/main.ts --bundle --minify --format=cjs --platform=browser --target=es2020 --external:obsidian --external:electron --external:@codemirror/legacy-modes/legacy/mode-spreadsheet --outfile=main.js --watch",
+    "build": "esbuild src/main.ts --bundle --minify --format=cjs --platform=browser --target=es2020 --external:obsidian --external:electron --external:@codemirror/legacy-modes/legacy/mode-spreadsheet --outfile=main.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

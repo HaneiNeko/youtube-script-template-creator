@@ -89,6 +89,24 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ---
 
+### 2026-11-28 — Phase 7 validée : test manuel dans le vault Obsidian
+- Détection du problème d'installation : les fichiers avaient été copiés dans `AppData\Roaming\obsidian\plugins\` (dossier non lu par Obsidian) au lieu du vrai vault `C:\Users\ChillaE\Documents\Obsidian Vault\.obsidian\plugins\`
+- **Correction majeure** : le build esbuild générait `main.js` au format **IIFE** (par défaut), non compatible avec le chargeur de plugins d'Obsidian → erreur de chargement
+  - Ajout de `--format=cjs` aux scripts `build` et `dev` de `package.json`
+  - Rebuild de `main.js` (12,45 ko, format CJS) et copie dans le vault
+- Validation : le plugin charge sans erreur dans Obsidian (mode restreint désactivé)
+- Contrôles relancés et passés : `npm test` (5/5), `npx tsc --noEmit`, checksum identique projet ↔ vault
+
+---
+
+### 2026-11-28 — Phase 8 : Documentation et finalisation
+- `README.md` réécrit en version complète : fonctionnalités, installation, table des commandes/champs/raccourcis, structure du Markdown généré, paramètres, développement
+- Vérification : versions alignées (`manifest.json` ↔ `package.json` : 1.0.0), `minAppVersion` 1.5.0 cohérent
+- CI préexistante confirmée : `.github/workflows/build.yml` (build + tests sur push/PR)
+- État final du projet prêt pour publication GitHub
+
+---
+
 ### 2026-11-27 — Phase 6 terminée + commit de sauvegarde
 - `npm install` exécuté (Node.js v26.13.1, npm 11.20.0 détectés sur la machine)
 - `npm run build` : `main.js` généré avec succès (12 kb)
