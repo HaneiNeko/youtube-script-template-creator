@@ -127,6 +127,49 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ---
 
+---
+
+### 2026-11-28 — v1.0.1 : UI du template améliorée
+- **Titre centré** : généré en HTML inline (`<div style="text-align:center"><h1>…</h1></div>`), rendu immédiat dans Obsidian
+- **Style minimaliste sans émoji** : suppression de 🎬🎯📋🎨✅ des en-têtes de sections (style remplacé, pas de paramètre de style)
+- **Tags en frontmatter YAML** : `tags: [...]` au lieu de la ligne `> **Tags**` (compatible requêtes Obsidian `tag:xxx`)
+- **Section Méta aérée** : lignes `- **Type** :`, `- **Plateforme** :`, `- **Durée** :`, `- **Deadline** :`, `- **Public cible** :` au lieu d'une ligne `> **Méta**` compacte
+- `src/TemplateGenerator.ts` : `buildFrontmatter()` + `parseTags()` ajoutés, `buildHeader()` réécrit, en-têtes de sections nettoyés
+- `tests/TemplateGenerator.test.ts` : 7 tests (header centré, méta aérée, frontmatter YAML, absence de frontmatter sans tags, structures, nom de fichier, date)
+- Versions `manifest.json` / `package.json` → **1.0.1**
+- Contrôles : `npm test` **7/7** ✅ · `tsc --noEmit` ✅ · build `main.js` (12,5 ko) ✅
+- Déploiement dans le vault : `main.js` + `manifest.json` copiés, checksum identique projet ↔ vault (`2017e27c…`)
+
+---
+
+### 2026-11-28 — v1.1.0 : multilingue (6 langues) + fin des cases à cocher
+- **Nouveau module `src/i18n.ts`** : packs de traduction complets pour 6 langues (FR, EN, ES, JA, KO, ZH)
+  - libellés du modal, de l'onglet de réglages et du template
+  - labels des types/plateformes par langue + formats de date localisés (`Intl.DateTimeFormat` : `fr-FR`, `en-US`, `es-ES`, `ja-JP`, `ko-KR`, `zh-CN`)
+- **`src/types.ts`** : nouveau type `AppLanguage`, champ `language` dans `VideoTemplateConfig`, `defaultLanguage` dans `VideoTemplateSettings`
+- **`src/settings.ts`** : défaut `defaultLanguage: "fr"` (fusion sans écrasement avec le `data.json` existant du vault)
+- **`src/TemplateGenerator.ts`** : template entièrement traduit, dates au format local de la langue ; **toutes les cases `- [ ]` remplacées par des puces vides `- `** (canevas à écrire) ; fallback `sanitizeFileName` si thème non normalisable
+- **`src/VideoTemplateModal.ts`** : menu « Langue » en tête du modal — change les libellés du formulaire et le template en direct ; re-rendu complet à chaque changement de langue (valeurs saisies préservées)
+- **`src/main.ts`** : onglet de réglages traduit (re-affiché à chaque changement de langue), « Langue par défaut » ajoutée, commandes et notices dans la langue choisie
+- **`tests/TemplateGenerator.test.ts`** : 11 tests — ajout absence de cases à cocher, template anglais (date `12/31/2026`), dates localisées par langue, sections es/ja/zh/ko
+- Versions `manifest.json` / `package.json` → **1.1.0**
+- Contrôles : `npm test` **11/11** ✅ · `tsc --noEmit` ✅ · build `main.js` (31,8 ko) ✅
+- Déploiement dans le vault : `main.js` + `manifest.json` copiés, checksum identique projet ↔ vault (`98d2adfc…`)
+
+---
+
+### 2026-11-28 — v1.1.0 (suite) : sélecteur de langue en boutons avec drapeaux réels
+- Problème : les émojis de drapeaux (paires de régionaux) ne s'affichent pas en couleur dans un `<select>` natif sous Windows/Chromium (limitation du système, pas du plugin)
+- `src/VideoTemplateModal.ts` : le menu déroulant de langue est remplacé par **6 boutons** (drapeau + nom de langue) — le drapeau est une vraie image PNG depuis `flagcdn.com/w80/…` (mis en cache par Obsidian, aucune donnée envoyée) ; bouton actif accentué via `var(--interactive-accent)`
+- Contrôles : `npm test` **11/11** ✅ · `tsc --noEmit` ✅ · build `main.js` (32,5 ko) ✅
+- Déploiement dans le vault : `main.js` + `manifest.json` copiés, checksum identique projet ↔ vault (`0cbfdd92…`)
+- **Suite** : le drapeau japonais ne chargeait pas (code ISO 3166-1 du Japon = `jp`, pas `ja`) ; table de correspondance corrigée (vérifié : `flagcdn.com/w80/jp.png` → HTTP 200)
+- **Suite** : les 6 boutons tiennent désormais sur **une seule ligne** (suppression du `flex-wrap`, boutons `flex: 1`, polices/paddings resserrés)
+- Contrôles : `npm test` **11/11** ✅ · `tsc --noEmit` ✅ · build `main.js` (32,6 ko) ✅
+- Déploiement : checksum `e658af96…` projet ↔ vault
+
+---
+
 ### 2026-11-27 — Phase 6 terminée + commit de sauvegarde
 - `npm install` exécuté (Node.js v26.13.1, npm 11.20.0 détectés sur la machine)
 - `npm run build` : `main.js` généré avec succès (12 kb)

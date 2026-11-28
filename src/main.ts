@@ -2,25 +2,8 @@ import { App, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
 
 import { VideoTemplateModal } from "./VideoTemplateModal";
 import { loadSettings, saveSettings, VideoTemplateSettings, DEFAULT_SETTINGS } from "./settings";
-import type { Platform, VideoType } from "./types";
-
-const VIDEO_TYPES: { value: VideoType; label: string }[] = [
-  { value: "educationnel", label: "Éducatif" },
-  { value: "tutoriel", label: "Tutoriel" },
-  { value: "review", label: "Review" },
-  { value: "vlog", label: "Vlog" },
-  { value: "storytelling", label: "Storytelling" },
-  { value: "short", label: "Short" },
-  { value: "autre", label: "Autre" },
-];
-
-const PLATFORMS: { value: Platform; label: string }[] = [
-  { value: "youtube", label: "YouTube" },
-  { value: "tiktok", label: "TikTok" },
-  { value: "reels", label: "Reels" },
-  { value: "shorts", label: "Shorts" },
-  { value: "autre", label: "Autre" },
-];
+import type { AppLanguage, Platform, VideoType } from "./types";
+import { LANGUAGES, T, typeOptions, platformOptions } from "./i18n";
 
 class VideoTemplateSettingsTab extends PluginSettingTab {
   plugin: VideoTemplatePlugin;
@@ -33,14 +16,29 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "Script Video Template Creator" });
-    containerEl.createEl("p", {
-      text: "Valeurs pré-remplies à l'ouverture du formulaire de création.",
-    });
+
+    const lang = this.plugin.settings.defaultLanguage || DEFAULT_SETTINGS.defaultLanguage;
+    const ui = T[lang].ui;
+
+    containerEl.createEl("h2", { text: ui.settingsTitle });
+    containerEl.createEl("p", { text: ui.settingsDesc });
 
     new Setting(containerEl)
-      .setName("Dossier par défaut")
-      .setDesc("Dossier du vault où créer les templates (vide = racine).")
+      .setName(ui.settingLanguage)
+      .addDropdown((dropdown) => {
+        for (const l of LANGUAGES) dropdown.addOption(l.value, l.label);
+        dropdown
+          .setValue(lang)
+          .onChange(async (value) => {
+            this.plugin.settings.defaultLanguage = value as AppLanguage;
+            await this.plugin.saveSettings();
+            this.display();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName(ui.settingFolder)
+      .setDesc(ui.settingFolderDesc)
       .addText((text) =>
         text
           .setPlaceholder("Ex : Templates/Vidéos")
@@ -52,9 +50,9 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Type de vidéo par défaut")
+      .setName(ui.settingType)
       .addDropdown((dropdown) => {
-        for (const t of VIDEO_TYPES) dropdown.addOption(t.value, t.label);
+        for (const t of typeOptions(lang)) dropdown.addOption(t.value, t.label);
         dropdown
           .setValue(this.plugin.settings.defaultType)
           .onChange(async (value) => {
@@ -64,9 +62,9 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Plateforme par défaut")
+      .setName(ui.settingPlatform)
       .addDropdown((dropdown) => {
-        for (const p of PLATFORMS) dropdown.addOption(p.value, p.label);
+        for (const p of platformOptions(lang)) dropdown.addOption(p.value, p.label);
         dropdown
           .setValue(this.plugin.settings.defaultPlatform)
           .onChange(async (value) => {
@@ -76,7 +74,7 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Durée par défaut (minutes)")
+      .setName(ui.settingDuration)
       .addText((text) =>
         text
           .setPlaceholder("10")
@@ -91,7 +89,7 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Public cible par défaut")
+      .setName(ui.settingAudience)
       .addText((text) =>
         text
           .setPlaceholder("Ex : Débutants en productivité")
@@ -112,7 +110,7 @@ export default class VideoTemplatePlugin extends Plugin {
 
     this.addCommand({
       id: "create-video-template",
-      name: "Créer un nouveau template vidéo",
+      name: this.commandName("create"),
       hotkeys: [{ modifiers: ["Mod", "Alt"], key: "V" }],
       callback: () => {
         new VideoTemplateModal(this.app, this.settings).open();
@@ -121,11 +119,11 @@ export default class VideoTemplatePlugin extends Plugin {
 
     this.addCommand({
       id: "create-video-template-from-active",
-      name: "Créer depuis le fichier actif",
+      name: this.commandName("fromActive"),
       callback: () => {
         const activeFile = this.app.workspace.getActiveFile();
         if (!activeFile) {
-          new Notice("Aucun fichier actif");
+          new Notice(T[this.settings.defaultLanguage || "fr"].ui.noActiveFile);
           return;
         }
         const theme = activeFile.basename.replace(/[-_]/g, " ");
@@ -134,6 +132,11 @@ export default class VideoTemplatePlugin extends Plugin {
     });
 
     this.addSettingTab(new VideoTemplateSettingsTab(this.app, this));
+  }
+
+  private commandName(which: "create" | "fromActive"): string {
+    const ui = T[this.settings.defaultLanguage || "fr"].ui;
+    return which === "create" ? ui.commandCreate : ui.commandFromActive;
   }
 
   onunload() {}
