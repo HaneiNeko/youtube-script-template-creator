@@ -1,52 +1,50 @@
 # Script Video Template Creator
 
-Plugin Obsidian qui génère des templates Markdown structurés pour scripts de vidéos internet (YouTube, TikTok, Reels, Shorts…), à partir de quelques informations : thème, type, plateforme, durée, deadline, public cible.
+Obsidian plugin that generates structured Markdown templates for internet video scripts, from a few pieces of information: theme, deadline, estimated duration, video type, platform target.
 
-## Fonctionnalités
+## Features
 
-- **Modal de création** : formulaire avec pré-remplissage depuis les paramètres du plugin
-- **7 types de vidéos** : Éducatif, Tutoriel, Review, Vlog, Storytelling, Short, Autre — chacun avec sa propre structure de script
-- **Variables dynamiques** : thème, date du jour, deadline, durée, type, plateforme, public cible, tags
-- **Sections standard** : objectif & angle, structure du script (adaptable), notes de production, checklist pré-publication
-- **Multilingue** : 6 langues (français, English, Español, 日本語, 한국어, 简体中文) — change la langue des libellés du modal, le format de date et le contenu du template
-- **Paramètres persistants** : valeurs par défaut modifiables dans l'onglet de réglages
-- **2 commandes** : création manuelle ou pré-remplissage à partir du fichier actif
-- **Puces vides** : le template est un canevas à écrire — plus de cases à cocher, des tirets vides
+- **Creation modal** : form with pre-filling from plugin settings
+- **7 video types** : Educational, Tutorial, Review, Vlog, Storytelling, Short, Other — each with its own script structure
+- **Dynamic variables** : theme, today's date, deadline, duration, type, platform, target audience, tags
+- **Standard sections** : objective & angle, script structure (adaptable), production notes, pre-publication checklist
+- **Multilingual** : 6 languages (French, English, Spanish, Japanese, Korean, Simplified Chinese) — changes the modal labels, date format and template content
+- **Persistent settings** : modifiable default values in the settings tab
+- **2 commands** : manual creation or pre-filling from the active file
 
 ## Installation
 
-1. Copiez `main.js` et `manifest.json` dans :
+1. Copy `main.js` and `manifest.json` to :
    ```
-   votre-vault/.obsidian/plugins/youtube-script-template/
+   your-vault/.obsidian/plugins/youtube-script-template/
    ```
-2. Dans Obsidian : **Paramètres → Plugins tiers → Plugins communautaires** → *Actualiser*
-3. Activez **Script Video Template Creator**
-4. Redémarrez Obsidian si nécessaire
+2. In Obsidian : **Settings → Third-party plugins → Community plugins** → *Refresh*
+3. Activate **Script Video Template Creator**
+4. Restart Obsidian if necessary
 
-## Utilisation
+## Usage
 
-| Commande | Raccourci | Effet |
+| Command | Shortcut | Effect |
 |---|---|---|
-| Créer un nouveau template vidéo | `Ctrl+Alt+V` (macOS : `⌘+Alt+V`) | Ouvre le modal de création |
-| Créer depuis le fichier actif | via la palette de commandes | Pré-remplit le thème avec le nom de la note active (tirets/sous-scores convertis en espaces) |
+| Create a new video template | `Ctrl+Alt+V` (macOS : `⌘+Alt+V`) | Opens the creation modal |
+| Create from active file | via command palette | Pre-fills the theme with the active note's name (dashes/underscores converted to spaces) |
 
-### Champs du modal
+### Modal fields
 
-| Champ | Obligatoire | Description |
+| Field | Required | Description |
 |---|---|---|
-| Thème | ✅ Oui | Titre du sujet de la vidéo |
-| Durée estimée (min) | non | Défaut : valeur du paramètre (10) |
-| Type de vidéo | non | Choix parmi 7 types, défaut configurable |
-| Plateforme | non | YouTube / TikTok / Reels / Shorts / Autre |
-| Deadline | non | Date (optionnelle, affichée dans la section Méta) |
-| Public cible | non | Affiché dans la section Méta |
-| Tags / Mots-clés | non | Séparés par des virgules → convertis en `#tags` |
-| Dossier de destination | non | Dossier relatif au vault (ex. `Templates/Vidéos`) ; vide = racine du vault |
+| Theme | ✅ Yes | Video subject title |
+| Estimated duration (min) | no | Default : parameter value (10) |
+| Video type | no | Choose among 7 types, default configurable |
+| Platform | no | YouTube / TikTok / Reels / Shorts / Other |
+| Deadline | no | Optional date (displayed in the meta section) |
+| Target audience | no | Displayed in the meta section |
+| Tags / Keywords | no | Separated by commas → converted to `#tags` |
+| Destination folder | no | Relative to the vault (e.g. `Templates/Videos`) ; empty = root of vault |
 
-Un menu **Langue** (en haut du modal) permet de choisir la langue du template à créer ;
-les libellés du formulaire et le format de date s'adaptent automatiquement.
+A **Language** menu (at the top of the modal) allows choosing the language of the template to create ; the form labels and the date format adapt automatically.
 
-### Structure du Markdown généré
+## Generated Markdown structure
 
 ```markdown
 ---
@@ -56,60 +54,62 @@ tags:
 ---
 
 <div style="text-align:center">
-<h1><thème></h1>
+<h1><theme></h1>
 </div>
 
 - **Type** : <type>
-- **Plateforme** : <plateforme>
-- **Durée** : ~<durée> min
+- **Platform** : <platform>
+- **Duration** : ~<duration> min
 - **Deadline** : <date>
-- **Public cible** : <public>
+- **Target audience** : <audience>
 
 ---
-## Objectif & Angle
+
+## Objective & Angle
 ...
-## Structure du script
-... (variante selon le type : Short, Tutoriel, Review, etc.)
-## Notes de production
-## Checklist pré-publication
+
+## Script structure
+... (variant according to the type : Short, Tutorial, Review, etc.)
+## Production notes
+## Pre-publication checklist
 ```
 
-- Le titre est centré via HTML inline (rendu immédiat dans Obsidian) et affiche **le thème seul** (pas de préfixe ni de nom de fichier).
-- Les tags sont dans une frontmatter YAML (`tags: [...]`), compatible avec les requêtes Obsidian (`tag:xxx`).
-- Le style est **minimaliste, sans émoji** (v1.0.1).
-- Les puces sont **vides** (`- `) : le template est un canevas à écrire, sans cases à cocher (v1.1.0).
-- Le contenu du template et le format de date sont générés dans la **langue choisie** (v1.1.0) — ex. en anglais `Duration: ~15 min`, en japonais `締め切り: 2026/12/31`.
-- Le nom de fichier est le thème normalisé : `mon-theme` → `mon-theme.md`.
+- The title is centered via inline HTML (immediate rendering in Obsidian) and displays **the theme only** (no prefix, no file name).
+- Tags are in a YAML frontmatter (`tags: [...]`), compatible with Obsidian queries (`tag:xxx`).
+- The style is **minimalist, without emoji** (v1.0.1).
+- The bullets are **empty** (`- `) : the template is a canvas to write, without checkboxes (v1.1.0).
+- The template content and the date format are generated in the **chosen language** (v1.1.0) — e.g. in English `Duration: ~15 min`, in Japanese `締め切り: 2026/12/31`.
+- The file name is the normalized theme : `my-theme` → `my-theme.md`.
 
-## Paramètres
+## Settings
 
-Accessible via **Paramètres → Script Video Template Creator** (l'onglet s'affiche dans la langue choisie) :
+Accessible via **Settings → Script Video Template Creator** (the tab displays in the chosen language) :
 
-- **Langue par défaut** (défaut : Français) — FR, EN, ES, JA, KO, ZH
-- **Dossier par défaut** : ex. `Templates/Vidéos` (vide = racine du vault)
-- **Type de vidéo par défaut** (défaut : Éducatif)
-- **Plateforme par défaut** (défaut : YouTube)
-- **Durée par défaut en minutes** (défaut : 10)
-- **Public cible par défaut** (optionnel)
+- **Default language** (default : French) — FR, EN, ES, JA, KO, ZH
+- **Default folder** : e.g. `Templates/Videos` (empty = root of the vault)
+- **Default video type** (default : Educational)
+- **Default platform** (default : YouTube)
+- **Default duration in minutes** (default : 10)
+- **Default target audience** (optional)
 
-Les modifications sont sauvegardées automatiquement et pré-remplissent le modal à la prochaine ouverture.
+Changes are auto-saved and re-prefill the modal at the next opening.
 
-## Développement
+## Development
 
 ```bash
 npm install
-npm test          # 11 tests Vitest sur le générateur de templates
-npm run build     # génère main.js (format CJS, à copier dans le vault)
-npm run dev       # build en mode watch
+npm test          # 27 Vitest tests (11 TemplateGenerator + 16 i18n)
+npm run build     # generates main.js (CJS format, to copy to the vault)
+npm run dev       # build in watch mode
 ```
 
-Le build est en **CommonJS** (`--format=cjs`) : c'est le format attendu par le chargeur de plugins d'Obsidian.
+The build is in **CommonJS** (`--format=cjs`) : this is the format expected by Obsidian's plugin loader.
 
-## Version et compatibilité
+## Version and compatibility
 
-- Version du plugin : **1.1.0**
-- Obsidian ≥ **1.5.0** (voir `manifest.json`)
+- Plugin version : **1.1.0**
+- Obsidian ≥ **1.5.0** (see `manifest.json`)
 
-## Licence
+## License
 
 MIT

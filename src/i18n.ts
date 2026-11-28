@@ -26,6 +26,54 @@ export function formatDateLocalized(date: Date, language: AppLanguage = "fr"): s
   }).format(date);
 }
 
+// Ordre des champs lors de la saisie texte (cohérent avec le format d'affichage de chaque locale)
+const DATE_PARSE_ORDER: Record<AppLanguage, "dmy" | "mdy" | "ymd"> = {
+  fr: "dmy",
+  en: "mdy",
+  es: "dmy",
+  ja: "ymd",
+  ko: "ymd",
+  zh: "ymd",
+};
+
+/**
+ * Analyse une date saisie au format de la langue indiquée (ex. « 31/12/2026 » en FR,
+ * « 12/31/2026 » en EN, « 2026/12/31 » en JA, « 2026. 12. 31. » en KO).
+ * Tolérante aux séparateurs (/, ., espace) et aux années sur 2 chiffres (→ 20xx).
+ * Retourne `null` si la saisie est absente, incomplète ou invalide.
+ */
+export function parseDateLocalized(text: string, language: AppLanguage): Date | null {
+  const parts = text.match(/\d+/g);
+  if (!parts || parts.length !== 3) return null;
+  const [a, b, c] = parts.map(Number);
+  let y: number, m: number, d: number;
+  switch (DATE_PARSE_ORDER[language]) {
+    case "dmy":
+      d = a; m = b; y = c; break;
+    case "mdy":
+      m = a; d = b; y = c; break;
+    default:
+      y = a; m = b; d = c; break;
+  }
+  if (y < 100) y += 2000;
+  if (y < 1 || y > 9999) return null;
+  if (m < 1 || m > 12) return null;
+  const date = new Date(y, m - 1, d);
+  // Rejette les débordements (ex. 31/02) via un contrôle aller-retour
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  return date;
+}
+
+/**
+ * Reformate une date saisie au format de la langue `from` au format de la langue `to`.
+ * Ex. « 31/12/2026 » (fr) → « 12/31/2026 » (en) → « 2026/12/31 » (ja).
+ * Si la saisie est illisible, le texte est retourné tel quel (rien n'est cassé).
+ */
+export function reformatDateLocalized(text: string, from: AppLanguage, to: AppLanguage): string {
+  const parsed = parseDateLocalized(text, from);
+  return parsed ? formatDateLocalized(parsed, to) : text;
+}
+
 export const VIDEO_TYPE_LABELS: Record<AppLanguage, Record<VideoType, string>> = {
   fr: { educationnel: "Éducatif", tutoriel: "Tutoriel", review: "Review", vlog: "Vlog", storytelling: "Storytelling", short: "Short", autre: "Autre" },
   en: { educationnel: "Educational", tutoriel: "Tutorial", review: "Review", vlog: "Vlog", storytelling: "Storytelling", short: "Short", autre: "Other" },
@@ -72,7 +120,10 @@ export interface UiStrings {
   modalTitle: string;
   themePlaceholder: string;
   durationPlaceholder: string;
+  minutes: string;
   deadlinePlaceholder: string;
+  deadlineFormatHint: string;
+  deadlineInvalid: string;
   audiencePlaceholder: string;
   keywordsPlaceholder: string;
   folderPlaceholder: string;
@@ -153,8 +204,11 @@ export const T: Record<AppLanguage, LanguagePack> = {
     ui: {
       modalTitle: "Créer un template vidéo",
       themePlaceholder: "Thème de la vidéo *",
-      durationPlaceholder: "Durée estimée (min)",
-      deadlinePlaceholder: "Deadline (optionnel)",
+      durationPlaceholder: "Durée estimée",
+      minutes: "min",
+      deadlinePlaceholder: "Deadline (jj/mm/aaaa)",
+      deadlineFormatHint: "Format attendu : 31/12/2026",
+      deadlineInvalid: "Deadline illisible (attendu : 31/12/2026)",
       audiencePlaceholder: "Public cible (optionnel)",
       keywordsPlaceholder: "Tags / Mots-clés (optionnel)",
       folderPlaceholder: "Dossier de destination (optionnel, ex : Templates)",
@@ -228,8 +282,11 @@ export const T: Record<AppLanguage, LanguagePack> = {
     ui: {
       modalTitle: "Create a video template",
       themePlaceholder: "Video theme *",
-      durationPlaceholder: "Estimated duration (min)",
-      deadlinePlaceholder: "Deadline (optional)",
+      durationPlaceholder: "Estimated duration",
+      minutes: "min",
+      deadlinePlaceholder: "Deadline (mm/dd/yyyy)",
+      deadlineFormatHint: "Expected format: 12/31/2026",
+      deadlineInvalid: "Unreadable deadline (expected: 12/31/2026)",
       audiencePlaceholder: "Target audience (optional)",
       keywordsPlaceholder: "Tags / Keywords (optional)",
       folderPlaceholder: "Destination folder (optional, e.g. Templates)",
@@ -303,8 +360,11 @@ export const T: Record<AppLanguage, LanguagePack> = {
     ui: {
       modalTitle: "Crear una plantilla de vídeo",
       themePlaceholder: "Tema del vídeo *",
-      durationPlaceholder: "Duración estimada (min)",
-      deadlinePlaceholder: "Fecha límite (opcional)",
+      durationPlaceholder: "Duración estimada",
+      minutes: "min",
+      deadlinePlaceholder: "Fecha límite (dd/mm/aaaa)",
+      deadlineFormatHint: "Formato esperado: 31/12/2026",
+      deadlineInvalid: "Fecha límite no válida (esperado: 31/12/2026)",
       audiencePlaceholder: "Audiencia objetivo (opcional)",
       keywordsPlaceholder: "Etiquetas / Palabras clave (opcional)",
       folderPlaceholder: "Carpeta de destino (opcional, ej. Plantillas)",
@@ -378,8 +438,11 @@ export const T: Record<AppLanguage, LanguagePack> = {
     ui: {
       modalTitle: "動画テンプレートを作成",
       themePlaceholder: "動画のテーマ *",
-      durationPlaceholder: "想定時間 (分)",
-      deadlinePlaceholder: "締切 (任意)",
+      durationPlaceholder: "想定時間",
+      minutes: "分",
+      deadlinePlaceholder: "締切 (yyyy/mm/dd)",
+      deadlineFormatHint: "入力形式: 2026/12/31",
+      deadlineInvalid: "締切が読み取れません (形式: 2026/12/31)",
       audiencePlaceholder: "ターゲット視聴者 (任意)",
       keywordsPlaceholder: "タグ / キーワード (任意)",
       folderPlaceholder: "保存先フォルダ (任意、例: Templates)",
@@ -453,8 +516,11 @@ export const T: Record<AppLanguage, LanguagePack> = {
     ui: {
       modalTitle: "비디오 템플릿 만들기",
       themePlaceholder: "비디오 주제 *",
-      durationPlaceholder: "예상 길이 (분)",
-      deadlinePlaceholder: "마감일 (선택)",
+      durationPlaceholder: "예상 길이",
+      minutes: "분",
+      deadlinePlaceholder: "마감일 (yyyy. mm. dd.)",
+      deadlineFormatHint: "입력 형식: 2026. 12. 31.",
+      deadlineInvalid: "마감일을 읽을 수 없습니다 (형식: 2026. 12. 31.)",
       audiencePlaceholder: "타겟 시청자 (선택)",
       keywordsPlaceholder: "태그 / 키워드 (선택)",
       folderPlaceholder: "저장할 폴더 (선택, 예: Templates)",
@@ -528,8 +594,11 @@ export const T: Record<AppLanguage, LanguagePack> = {
     ui: {
       modalTitle: "创建视频模板",
       themePlaceholder: "视频主题 *",
-      durationPlaceholder: "预计时长 (分钟)",
-      deadlinePlaceholder: "截止日期 (可选)",
+      durationPlaceholder: "预计时长",
+      minutes: "分钟",
+      deadlinePlaceholder: "截止日期 (yyyy/mm/dd)",
+      deadlineFormatHint: "输入格式: 2026/12/31",
+      deadlineInvalid: "截止日期无法读取 (格式: 2026/12/31)",
       audiencePlaceholder: "目标观众 (可选)",
       keywordsPlaceholder: "标签 / 关键词 (可选)",
       folderPlaceholder: "目标文件夹 (可选, 例: Templates)",

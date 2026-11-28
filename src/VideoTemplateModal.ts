@@ -3,7 +3,7 @@ import { App, Modal, Notice } from "obsidian";
 import type { VideoTemplateConfig, VideoType, Platform, AppLanguage, VideoTemplateSettings } from "./types";
 import { generateTemplateMarkdown, generateFileName } from "./TemplateGenerator";
 import { DEFAULT_SETTINGS } from "./settings";
-import { LANGUAGES, T, typeOptions, platformOptions } from "./i18n";
+import { LANGUAGES, T, typeOptions, platformOptions, formatDateLocalized, parseDateLocalized, reformatDateLocalized } from "./i18n";
 
 interface ModalState {
   theme: string;
@@ -16,12 +16,62 @@ interface ModalState {
   folder: string;
 }
 
-function styleField(el: HTMLElement, marginBottom = "8px"): void {
+// Retrait gauche interne commun à tous les champs. Quand une icône de fond
+// est appliquée (iconClass), le texte démarre après l'icône pour garder une
+// colonne de texte alignée sur tous les champs.
+const FIELD_PAD_LEFT = "8px";
+const ICON_PAD_LEFT = "32px";
+
+function styleField(el: HTMLElement, marginBottom = "8px", iconClass?: string): void {
   el.style.width = "100%";
   el.style.marginBottom = marginBottom;
-  el.style.padding = "6px";
+  el.style.padding = "6px 8px";
   el.style.borderRadius = "4px";
-  el.style.paddingLeft = "8px";
+  el.style.paddingLeft = iconClass ? ICON_PAD_LEFT : FIELD_PAD_LEFT;
+  if (iconClass) {
+    el.style.backgroundRepeat = "no-repeat";
+    el.style.backgroundSize = "16px 16px";
+    el.style.backgroundPosition = "left 8px center";
+    el.classList.add(iconClass);
+  }
+}
+
+// Injection CSS pour les icônes de champ (style liseré / regular, via le CDN Iconify).
+// Les icônes sont chargées comme fond interne de chaque entrée (pas à côté),
+// le texte démarre après l'icône (padding-left réservé) pour une colonne alignée.
+let fieldIconsInjected = false;
+function injectFieldIcons(): void {
+  if (fieldIconsInjected) return;
+  fieldIconsInjected = true;
+  const style = document.createElement("style");
+  style.textContent = [
+    // Thème
+    ".vt-theme { background-image: url('https://api.iconify.design/feather/video.svg?color=%23808080') !important; }",
+    // Durée
+    ".vt-duration { background-image: url('https://api.iconify.design/feather/clock.svg?color=%23808080') !important; }",
+    // Type
+    ".vt-type { background-image: url('https://api.iconify.design/feather/film.svg?color=%23808080') !important; }",
+    // Plateforme
+    ".vt-platform { background-image: url('https://api.iconify.design/feather/tv.svg?color=%23808080') !important; }",
+    // Deadline
+    ".vt-deadline { background-image: url('https://api.iconify.design/feather/calendar.svg?color=%23808080') !important; }",
+    // Public cible
+    ".vt-audience { background-image: url('https://api.iconify.design/feather/users.svg?color=%23808080') !important; }",
+    // Tags / Mots-clés
+    ".vt-keywords { background-image: url('https://api.iconify.design/feather/tag.svg?color=%23808080') !important; }",
+    // Dossier
+    ".vt-folder { background-image: url('https://api.iconify.design/feather/folder.svg?color=%23808080') !important; }",
+  ].join("\n");
+  document.head.appendChild(style);
+}
+
+let deadlineStyleInjected = false;
+function injectDeadlineStyle(): void {
+  if (deadlineStyleInjected) return;
+  deadlineStyleInjected = true;
+  const style = document.createElement("style");
+  style.textContent = ".vt-deadline::-webkit-calendar-picker-indicator { display: none; }";
+  document.head.appendChild(style);
 }
 
 const FLAGS: Record<AppLanguage, string> = {
@@ -31,6 +81,15 @@ const FLAGS: Record<AppLanguage, string> = {
   ja: "jp",
   ko: "kr",
   zh: "cn",
+};
+
+// Icône de plateforme (Logo Iconify) par valeur de plateforme (.svg requis par l'API Iconify)
+const PLATFORM_LOGO_ICON: Record<string, string> = {
+  youtube: "simple-icons/youtube.svg",
+  tiktok: "simple-icons/tiktok.svg",
+  reels: "simple-icons/instagram.svg",
+  shorts: "simple-icons/youtube.svg",
+  autre: "feather/globe.svg",
 };
 
 export class VideoTemplateModal extends Modal {
@@ -61,6 +120,10 @@ export class VideoTemplateModal extends Modal {
   private ui() {
     return T[this.language].ui;
   }
+
+  // Deadline gérée via texte + format selon la langue
+  private deadlineToFormat: string = "";
+  private languageFrom: AppLanguage = "fr";
 
   private render() {
     const { contentEl } = this;
@@ -103,6 +166,13 @@ export class VideoTemplateModal extends Modal {
       const label = btn.createSpan({ text: opt.label });
       label.style.verticalAlign = "middle";
       btn.onclick = () => {
+        // Recharger la valeur saisie dans l'état (s.deadline n'est sinon jamais
+        // rechargi avant « Créer »), puis reformater au format de la nouvelle
+        // langue : la saisie reste visible même si la langue est inchangée ou
+        // si la date est invalide
+        s.deadline = deadlineInput.value;
+        this.deadlineToFormat = s.deadline;
+        this.languageFrom = this.language;
         this.language = opt.value;
         this.render();
       };
@@ -114,39 +184,93 @@ export class VideoTemplateModal extends Modal {
       placeholder: ui.themePlaceholder,
       value: s.theme,
     });
-    styleField(themeInput);
+    styleField(themeInput, "8px", "vt-theme");
 
-    // Duration
-    const durationInput = contentEl.createEl("input", {
+    // Duration (avec label « min » non modifiable à droite)
+    const durationWrap = contentEl.createEl("div");
+    durationWrap.style.display = "flex";
+    durationWrap.style.alignItems = "center";
+    durationWrap.style.gap = "6px";
+    durationWrap.style.marginBottom = "8px";
+    const durationInput = durationWrap.createEl("input", {
       type: "number",
       placeholder: ui.durationPlaceholder,
       value: s.duration,
     });
     durationInput.min = "1";
-    styleField(durationInput);
+    styleField(durationInput, "0px", "vt-duration");
+    durationInput.style.marginBottom = "0";
+    const durationUnit = durationWrap.createEl("span", { text: ui.minutes });
+    durationUnit.style.color = "var(--text-muted)";
+    durationUnit.style.fontSize = "12px";
+    durationUnit.style.whiteSpace = "nowrap";
+    durationUnit.style.flexShrink = "0";
 
     // Type
     const typeSelect = contentEl.createEl("select");
     typeSelect.innerHTML = typeOptions(this.language)
       .map((opt) => `<option value="${opt.value}" ${opt.value === s.type ? "selected" : ""}>${opt.label}</option>`)
       .join("");
-    styleField(typeSelect);
+    styleField(typeSelect, "8px", "vt-type");
 
-    // Platform
-    const platformSelect = contentEl.createEl("select");
+    // Platform (logo dynamique à l'intérieur du champ + select)
+    const platformWrap = contentEl.createEl("div");
+    platformWrap.style.position = "relative";
+    platformWrap.style.display = "flex";
+    platformWrap.style.alignItems = "center";
+    platformWrap.style.marginBottom = "8px";
+
+    const platformLogo = platformWrap.createEl("img");
+    platformLogo.width = 16;
+    platformLogo.style.position = "absolute";
+    platformLogo.style.left = "8px";
+    platformLogo.style.top = "50%";
+    platformLogo.style.transform = "translateY(-50%)";
+    platformLogo.style.pointerEvents = "none";
+
+    const platformSelect = platformWrap.createEl("select");
     platformSelect.innerHTML = platformOptions(this.language)
       .map((opt) => `<option value="${opt.value}" ${opt.value === s.platform ? "selected" : ""}>${opt.label}</option>`)
       .join("");
-    styleField(platformSelect);
+    styleField(platformSelect, "0px");
+    platformSelect.style.paddingLeft = ICON_PAD_LEFT;
 
-    // Deadline
+    const refreshPlatformLogo = () => {
+      platformLogo.src = `https://api.iconify.design/${PLATFORM_LOGO_ICON[platformSelect.value as Platform]}?color=%23808080`;
+    };
+    refreshPlatformLogo();
+    platformSelect.addEventListener("change", refreshPlatformLogo);
+
+    // Deadline (champ texte : le format suit la langue sélectionnée)
+    // Reformatage automatique : à chaque clic sur un bouton de langue, la
+    // valeur saisie est reformatée au format de la nouvelle langue.
     const deadlineInput = contentEl.createEl("input", {
-      type: "date",
+      type: "text",
       placeholder: ui.deadlinePlaceholder,
       value: s.deadline,
     });
-    styleField(deadlineInput);
-    deadlineInput.style.paddingRight = "32px";
+    deadlineInput.addEventListener("input", () => {
+      s.deadline = deadlineInput.value;
+    });
+    // À la perte de focus : si la saisie est une date valide, elle est
+    // normalisée au format de la langue courante (ex. 31/12/2026 → 2026/12/31 en JA).
+    // Saisie invalide : le texte reste tel quel, rien n'est cassé.
+    deadlineInput.addEventListener("blur", () => {
+      const parsed = parseDateLocalized(deadlineInput.value.trim(), this.language);
+      if (parsed) {
+        deadlineInput.value = s.deadline = formatDateLocalized(parsed, this.language);
+      }
+    });
+    styleField(deadlineInput, "8px", "vt-deadline");
+    deadlineInput.classList.add("vt-deadline");
+    injectDeadlineStyle();
+
+    // Reformattage de la deadline saisie après changement de langue
+    if (this.deadlineToFormat && this.languageFrom !== this.language) {
+      s.deadline = deadlineInput.value = reformatDateLocalized(this.deadlineToFormat, this.languageFrom, this.language);
+      this.deadlineToFormat = "";
+      this.languageFrom = this.language;
+    }
 
     // Audience
     const audienceInput = contentEl.createEl("input", {
@@ -154,7 +278,7 @@ export class VideoTemplateModal extends Modal {
       placeholder: ui.audiencePlaceholder,
       value: s.audience,
     });
-    styleField(audienceInput);
+    styleField(audienceInput, "8px", "vt-audience");
 
     // Keywords
     const keywordsInput = contentEl.createEl("input", {
@@ -162,7 +286,7 @@ export class VideoTemplateModal extends Modal {
       placeholder: ui.keywordsPlaceholder,
       value: s.keywords,
     });
-    styleField(keywordsInput);
+    styleField(keywordsInput, "8px", "vt-keywords");
 
     // Folder
     const folderInput = contentEl.createEl("input", {
@@ -170,7 +294,10 @@ export class VideoTemplateModal extends Modal {
       placeholder: ui.folderPlaceholder,
       value: s.folder,
     });
-    styleField(folderInput, "16px");
+    styleField(folderInput, "16px", "vt-folder");
+
+    // Injection des icônes (une seule fois)
+    injectFieldIcons();
 
     // Buttons
     const buttonRow = contentEl.createEl("div");
@@ -206,13 +333,24 @@ export class VideoTemplateModal extends Modal {
         return;
       }
 
+      // Conversion de la deadline saisie (texte au format de la langue → Date)
+      let deadline: Date | undefined;
+      if (s.deadline.trim()) {
+        deadline = parseDateLocalized(s.deadline.trim(), this.language) ?? undefined;
+        if (!deadline) {
+          new Notice(ui.deadlineInvalid);
+          deadlineInput.focus();
+          return;
+        }
+      }
+
       const config: VideoTemplateConfig = {
         theme,
         type: s.type,
         platform: s.platform,
         duration: Number(s.duration) || DEFAULT_SETTINGS.defaultDuration,
         language: this.language,
-        deadline: s.deadline ? new Date(s.deadline) : undefined,
+        deadline,
         targetAudience: s.audience.trim() || undefined,
         keywords: s.keywords.trim() || undefined,
       };
