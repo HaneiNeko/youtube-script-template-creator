@@ -107,6 +107,16 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ---
 
+### 2026-11-28 — Publication GitHub (fin de la Phase 9 spec)
+- Création du repo GitHub `HaneiNeko/youtube-script-template-creator`
+- Remote `origin` configuré, branch renommée `master` → `main` (convention spec)
+- **Tag `v1.0.0` créé**
+- Push de `main` et du tag sur GitHub
+- CI (build + tests) déclenchée par le push
+- **Statut : projet v1.0.0 publié et complet**
+
+---
+
 ### 2026-11-27 — Phase 6 terminée + commit de sauvegarde
 - `npm install` exécuté (Node.js v26.13.1, npm 11.20.0 détectés sur la machine)
 - `npm run build` : `main.js` généré avec succès (12 kb)
