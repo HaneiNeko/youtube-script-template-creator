@@ -1,4 +1,4 @@
-import { App, Modal, Notice } from "obsidian";
+import { App, Modal, Notice, TFile } from "obsidian";
 
 import type { VideoTemplateConfig, VideoType, Platform, AppLanguage, VideoTemplateSettings } from "./types";
 import { generateTemplateMarkdown, generateFileName } from "./TemplateGenerator";
@@ -244,8 +244,9 @@ export class VideoTemplateModal extends Modal {
       }
     };
 
-    exportPdfButton.onclick = () => {
-      // Génère le markdown avec les valeurs actuelles
+    exportPdfButton.onclick = async () => {
+      // Crée le template dans le vault puis l'ouvre dans l'éditeur :
+      // l'utilisateur exporte ensuite le PDF depuis Obsidian (Fichier → Imprimer / PDF)
       s.theme = themeInput.value;
       s.duration = durationInput.value;
       s.type = typeSelect.value as VideoType;
@@ -274,36 +275,38 @@ export class VideoTemplateModal extends Modal {
       };
 
       const markdown = generateTemplateMarkdown(config);
+      const folderPath = s.folder.trim().replace(/^\/+|\/+$/g, "");
+      const fileName = generateFileName(theme);
+      const filePath = folderPath ? `${folderPath}/${fileName}` : fileName;
 
-      // Ouvre une fenêtre cachée avec le template pour l'impression / PDF
-      const printWindow = window.open("", "_blank");
-      if (!printWindow) {
-        new Notice("Bloqué : fenêtre pop-up bloquée");
-        return;
+      try {
+        // Collision : même règle que « Créer » (suffixe -1, -2, …), mais ici
+        // on ouvre le fichier EXISTANT au lieu de créer un doublon
+        const existing = this.app.vault.getAbstractFileByPath(filePath);
+        let target = filePath;
+        let created: TFile;
+        if (existing instanceof TFile) {
+          created = existing;
+        } else {
+          const dotIndex = filePath.lastIndexOf(".");
+          const base = dotIndex === -1 ? filePath : filePath.slice(0, dotIndex);
+          const ext = dotIndex === -1 ? "" : filePath.slice(dotIndex);
+          let counter = 1;
+          while (this.app.vault.getAbstractFileByPath(target)) {
+            target = `${base}-${counter}${ext}`;
+            counter += 1;
+          }
+          created = await this.app.vault.create(target, markdown);
+        }
+        // Ouvre le fichier dans l'éditeur actif
+        const leaf = this.app.workspace.getLeaf(false);
+        await leaf.openFile(created);
+        this.close();
+      } catch (error) {
+        console.error("Erreur export PDF:", error);
+        const detail = error instanceof Error ? error.message : String(error);
+        new Notice(ui.error.replace("{detail}", detail), 10000);
       }
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: sans-serif; padding: 2cm; }
-            h1 { text-align: center; margin-bottom: 1rem; }
-            h1 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            .meta { margin: 1rem 0; font-size: 0.9rem; }
-            @page { size: A4; margin: 2cm; }
-            @media print { .no-print { display: none; } }
-          </style>
-        </head>
-        <body>
-          <h1>${theme}</h1>
-          ${markdown.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">")}
-          <button class="no-print" onclick="window.print()">Imprimer / Enregistrer en PDF</button>
-        </body>
-        </html>
-      `;
-      printWindow.document.write(html);
-      printWindow.document.close();
     };
   }
 }
