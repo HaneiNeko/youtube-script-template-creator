@@ -1,4 +1,4 @@
-import { App, Modal, Notice, TFile } from "obsidian";
+import { App, Modal, Notice } from "obsidian";
 
 import type { VideoTemplateConfig, VideoType, Platform, AppLanguage, VideoTemplateSettings } from "./types";
 import { generateTemplateMarkdown, generateFileName } from "./TemplateGenerator";
@@ -179,13 +179,10 @@ export class VideoTemplateModal extends Modal {
 
     const cancelButton = buttonRow.createEl("button", { text: ui.cancel });
     const createButton = buttonRow.createEl("button", { text: ui.create });
-    const exportPdfButton = buttonRow.createEl("button", { text: "Exporter en PDF" });
-    exportPdfButton.style.marginLeft = "8px";
-    exportPdfButton.style.backgroundColor = "var(--background-secondary)";
-    exportPdfButton.style.color = "var(--text-normal)";
-    exportPdfButton.style.border = "1px solid var(--background-modifier-border)";
-    exportPdfButton.style.padding = "6px 10px";
-    exportPdfButton.style.borderRadius = "4px";
+    // Bouton « Créer » accentué (violet via la couleur d'accent du thème)
+    createButton.style.backgroundColor = "var(--interactive-accent)";
+    createButton.style.color = "var(--text-on-accent)";
+    createButton.style.border = "1px solid var(--interactive-accent)";
 
     cancelButton.onclick = () => this.close();
 
@@ -239,71 +236,6 @@ export class VideoTemplateModal extends Modal {
         this.close();
       } catch (error) {
         console.error("Erreur création fichier:", error);
-        const detail = error instanceof Error ? error.message : String(error);
-        new Notice(ui.error.replace("{detail}", detail), 10000);
-      }
-    };
-
-    exportPdfButton.onclick = async () => {
-      // Crée le template dans le vault puis l'ouvre dans l'éditeur :
-      // l'utilisateur exporte ensuite le PDF depuis Obsidian (Fichier → Imprimer / PDF)
-      s.theme = themeInput.value;
-      s.duration = durationInput.value;
-      s.type = typeSelect.value as VideoType;
-      s.platform = platformSelect.value as Platform;
-      s.deadline = deadlineInput.value;
-      s.audience = audienceInput.value;
-      s.keywords = keywordsInput.value;
-      s.folder = folderInput.value;
-
-      const theme = themeInput.value.trim();
-      if (!theme) {
-        new Notice(ui.themeRequired);
-        themeInput.focus();
-        return;
-      }
-
-      const config: VideoTemplateConfig = {
-        theme,
-        type: s.type,
-        platform: s.platform,
-        duration: Number(s.duration) || DEFAULT_SETTINGS.defaultDuration,
-        language: this.language,
-        deadline: s.deadline ? new Date(s.deadline) : undefined,
-        targetAudience: s.audience.trim() || undefined,
-        keywords: s.keywords.trim() || undefined,
-      };
-
-      const markdown = generateTemplateMarkdown(config);
-      const folderPath = s.folder.trim().replace(/^\/+|\/+$/g, "");
-      const fileName = generateFileName(theme);
-      const filePath = folderPath ? `${folderPath}/${fileName}` : fileName;
-
-      try {
-        // Collision : même règle que « Créer » (suffixe -1, -2, …), mais ici
-        // on ouvre le fichier EXISTANT au lieu de créer un doublon
-        const existing = this.app.vault.getAbstractFileByPath(filePath);
-        let target = filePath;
-        let created: TFile;
-        if (existing instanceof TFile) {
-          created = existing;
-        } else {
-          const dotIndex = filePath.lastIndexOf(".");
-          const base = dotIndex === -1 ? filePath : filePath.slice(0, dotIndex);
-          const ext = dotIndex === -1 ? "" : filePath.slice(dotIndex);
-          let counter = 1;
-          while (this.app.vault.getAbstractFileByPath(target)) {
-            target = `${base}-${counter}${ext}`;
-            counter += 1;
-          }
-          created = await this.app.vault.create(target, markdown);
-        }
-        // Ouvre le fichier dans l'éditeur actif
-        const leaf = this.app.workspace.getLeaf(false);
-        await leaf.openFile(created);
-        this.close();
-      } catch (error) {
-        console.error("Erreur export PDF:", error);
         const detail = error instanceof Error ? error.message : String(error);
         new Notice(ui.error.replace("{detail}", detail), 10000);
       }

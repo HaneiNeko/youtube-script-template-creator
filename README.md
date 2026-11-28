@@ -80,7 +80,6 @@ tags:
 - Les puces sont **vides** (`- `) : le template est un canevas à écrire, sans cases à cocher (v1.1.0).
 - Le contenu du template et le format de date sont générés dans la **langue choisie** (v1.1.0) — ex. en anglais `Duration: ~15 min`, en japonais `締め切り: 2026/12/31`.
 - Le nom de fichier est le thème normalisé : `mon-theme` → `mon-theme.md`.
-- Le bouton **« Exporter en PDF »** crée la note `.md` dans le vault puis l'ouvre dans l'éditeur Obsidian : l'export PDF se fait ensuite depuis Obsidian lui-même (menu **Fichier → Imprimer / Enregistrer en PDF**), en choisissant le fichier de destination dans le dialogue — aucune fenêtre intermédiaire.
 
 ## Paramètres
 

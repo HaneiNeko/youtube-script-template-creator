@@ -172,7 +172,7 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ### 2026-11-28 — Suite : titre = thème seul + export PDF depuis le modal
 - **Template : titre simplifié** — le header affiche uniquement le thème (`<div style="text-align:center"><h1><thème></h1></div>`) : plus de préfixe « Script : » ni de nom de fichier ; les 6 packs i18n alignés sur `title: "{theme}"`
-- **`src/VideoTemplateModal.ts` : bouton « Exporter en PDF »** — première version (supprimée) : fenêtre d'impression via `window.open`/`window.print()` ; **version définitive (demande utilisateur) : création de la note `.md` dans le vault + ouverture dans l'éditeur Obsidian**, l'export PDF se faisant depuis Obsidian (Fichier → Imprimer / Enregistrer en PDF). Collision : si le fichier existe, il est ouvert tel quel (pas de doublon) ; sinon même règle que « Créer » (suffixe `-1`, `-2`, …)
+- **`src/VideoTemplateModal.ts` : bouton « Exporter en PDF »** — première version (supprimée) : fenêtre d'impression via `window.open`/`window.print()` ; **deuxième version (supprimée ensuite à la demande) : création de la note `.md` + ouverture dans l'éditeur Obsidian** ; le bouton a finalement été **retiré**, et le bouton « Créer » a retrouvé son style **accentué (violet via `var(--interactive-accent)`, texte `var(--text-on-accent)`)**
 - `tests/TemplateGenerator.test.ts` : 2 assertions de titre mises à jour
 - Contrôles : `npm test` **11/11** ✅ · `tsc --noEmit` ✅ · build `main.js` (34,0 ko) ✅
 - Déploiement dans le vault : checksum identique projet ↔ vault (`b6ffae52…`)
