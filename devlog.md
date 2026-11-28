@@ -149,7 +149,7 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 - **`src/types.ts`** : nouveau type `AppLanguage`, champ `language` dans `VideoTemplateConfig`, `defaultLanguage` dans `VideoTemplateSettings`
 - **`src/settings.ts`** : défaut `defaultLanguage: "fr"` (fusion sans écrasement avec le `data.json` existant du vault)
 - **`src/TemplateGenerator.ts`** : template entièrement traduit, dates au format local de la langue ; **toutes les cases `- [ ]` remplacées par des puces vides `- `** (canevas à écrire) ; fallback `sanitizeFileName` si thème non normalisable
-- **`src/VideoTemplateModal.ts`** : menu « Langue » en tête du modal — change les libellés du formulaire et le template en direct ; re-rendu complet à chaque changement de langue (valeurs saisies préservées)
+- **`src/VideoTemplateModal.ts`** : menu « Langue » en tête du modal — change les libellés du formulaire et le template en direct ; re-rendu complet à chaque changement de langue (valeurs saisies préservées) ; **bouton « Créer » accentué (violet via `var(--interactive-accent)`, texte `var(--text-on-accent)`) ; le bouton « Exporter en PDF » a été retiré**
 - **`src/main.ts`** : onglet de réglages traduit (re-affiché à chaque changement de langue), « Langue par défaut » ajoutée, commandes et notices dans la langue choisie
 - **`tests/TemplateGenerator.test.ts`** : 11 tests — ajout absence de cases à cocher, template anglais (date `12/31/2026`), dates localisées par langue, sections es/ja/zh/ko
 - Versions `manifest.json` / `package.json` → **1.1.0**
@@ -170,7 +170,12 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ---
 
-### 2026-11-28 — Suite : titre = thème seul + export PDF depuis le modal
+### 2026-11-28 — Suite : titre = thème seul (bouton PDF testé puis retiré)
+- **Template : titre simplifié** — le header affiche uniquement le thème (`<div style="text-align:center"><h1><thème></h1></div>`) : plus de préfixe « Script : » ni de nom de fichier ; les 6 packs i18n alignés sur `title: "{theme}"`
+- **`src/VideoTemplateModal.ts` : bouton « Exporter en PDF » testé en 2 versions puis retiré** — 1) fenêtre d'impression via `window.open`/`window.print()` ; 2) création de la note `.md` + ouverture dans l'éditeur Obsidian ; finalement **supprimé à la demande utilisateur** ; le bouton « Créer » retrouve son style **accentué (violet via `var(--interactive-accent)`, texte `var(--text-on-accent)`)**
+- `tests/TemplateGenerator.test.ts` : 2 assertions de titre mises à jour
+- Contrôles : `npm test` **11/11** ✅ · `tsc --noEmit` ✅ · build `main.js` (32,5 ko) ✅
+- Déploiement dans le vault : checksum identique projet ↔ vault (`466b1351…`)
 - **Template : titre simplifié** — le header affiche uniquement le thème (`<div style="text-align:center"><h1><thème></h1></div>`) : plus de préfixe « Script : » ni de nom de fichier ; les 6 packs i18n alignés sur `title: "{theme}"`
 - **`src/VideoTemplateModal.ts` : bouton « Exporter en PDF »** — première version (supprimée) : fenêtre d'impression via `window.open`/`window.print()` ; **deuxième version (supprimée ensuite à la demande) : création de la note `.md` + ouverture dans l'éditeur Obsidian** ; le bouton a finalement été **retiré**, et le bouton « Créer » a retrouvé son style **accentué (violet via `var(--interactive-accent)`, texte `var(--text-on-accent)`)**
 - `tests/TemplateGenerator.test.ts` : 2 assertions de titre mises à jour
