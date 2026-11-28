@@ -1,6 +1,6 @@
 {
   "name": "youtube-script-template",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "esbuild src/main.ts --bundle --minify --format=cjs --platform=browser --target=es2020 --external:obsidian --external:electron --external:@codemirror/legacy-modes/legacy/mode-spreadsheet --outfile=main.js --watch",

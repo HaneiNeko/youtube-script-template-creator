@@ -1,216 +1,202 @@
-import type { VideoTemplateConfig, VideoType } from "./types";
+import type { AppLanguage, VideoTemplateConfig, VideoType } from "./types";
+import { T, VIDEO_TYPE_LABELS, formatDateLocalized, platformLabel } from "./i18n";
 
-const VIDEO_TYPE_LABELS: Record<VideoType, string> = {
-  educationnel: "Éducatif",
-  tutoriel: "Tutoriel",
-  review: "Review",
-  vlog: "Vlog",
-  storytelling: "Storytelling",
-  short: "Short",
-  autre: "Autre",
-};
-
-function formatDate(date: Date): string {
-  return date.toISOString().split("T")[0];
-}
+const BULLET = "- ";
 
 function sanitizeFileName(title: string): string {
-  return title
+  const slug = title
     .replace(/[^a-z0-9àâäéèêëïîôöùûüç\s-]/gi, "")
     .replace(/[\s]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
+  return slug || "video";
 }
 
-function buildHeader(config: VideoTemplateConfig): string[] {
-  const lines: string[] = [];
-  lines.push(`# 🎬 Script : ${config.theme}`);
-  lines.push("");
-  lines.push(`> **Méta** : ${VIDEO_TYPE_LABELS[config.type]} · ${config.platform} · ~${config.duration} min${config.deadline ? ` · Deadline : ${formatDate(config.deadline)}` : ""}${config.targetAudience ? ` · ${config.targetAudience}` : ""}`);
-  if (config.keywords) {
-    const tags = config.keywords.split(",").map((t) => t.trim().replace(/^#/, "")).filter(Boolean).map((t) => `#${t}`).join(" ");
-    lines.push(`> **Tags** : ${tags}`);
+function parseTags(keywords?: string): string[] {
+  if (!keywords) return [];
+  return keywords
+    .split(",")
+    .map((t) => t.trim().replace(/^#/, ""))
+    .filter(Boolean);
+}
+
+function bullets(count: number): string[] {
+  return Array.from({ length: count }, () => BULLET);
+}
+
+function buildFrontmatter(config: VideoTemplateConfig): string[] {
+  const tags = parseTags(config.keywords);
+  if (tags.length === 0) return [];
+  const lines: string[] = ["---"];
+  lines.push("tags:");
+  for (const tag of tags) {
+    lines.push(`  - ${tag}`);
   }
+  lines.push("---");
+  lines.push("");
+  return lines;
+}
+
+function buildHeader(config: VideoTemplateConfig, language: AppLanguage): string[] {
+  const t = T[language].template;
+  const lines: string[] = [];
+  // Titre : thème seulement (pas de "Script:" ni de nom de fichier)
+  lines.push(`<div style="text-align:center"><h1>${config.theme}</h1></div>`);
+  lines.push("");
+  // Section Méta aérée : un champ par ligne, uniquement les présents
+  const meta: string[] = [];
+  meta.push(`- **${t.metaType}** : ${VIDEO_TYPE_LABELS[language][config.type]}`);
+  meta.push(`- **${t.metaPlatform}** : ${platformLabel(config.platform, language)}`);
+  meta.push(`- **${t.metaDuration}** : ~${config.duration} ${t.minutes}`);
+  if (config.deadline) {
+    meta.push(`- **${t.metaDeadline}** : ${formatDateLocalized(config.deadline, language)}`);
+  }
+  if (config.targetAudience) {
+    meta.push(`- **${t.metaAudience}** : ${config.targetAudience}`);
+  }
+  lines.push(...meta);
   lines.push("");
   lines.push("---");
   lines.push("");
   return lines;
 }
 
-function buildObjectiveSection(): string[] {
+function buildObjectiveSection(language: AppLanguage): string[] {
+  const t = T[language].template;
   return [
-    "## 🎯 Objectif & Angle",
+    `## ${t.objectiveTitle}`,
     "",
-    "> *Qu'est-ce que le spectateur doit retenir ? Quelle promesse ?*",
+    `> *${t.objectiveHint}*`,
     "",
-    "- **Promesse principale** :",
-    "- **Angle / Accroche** :",
-    "- **Résultat attendu pour le viewer** :",
+    ...t.objectiveItems.map((item) => `- **${item}** :`),
     "",
     "---",
     "",
   ];
 }
 
-function buildScriptStructure(type: VideoType): string[] {
+function buildScriptStructure(type: VideoType, language: AppLanguage): string[] {
+  const t = T[language].template;
   const lines: string[] = [];
-  lines.push("## 📋 Structure du script");
+  lines.push(`## ${t.structureTitle}`);
   lines.push("");
+  let n = 0;
 
   if (type === "short") {
-    lines.push("### 1. Hook (0-1s)");
-    lines.push("- [ ] Accroche visuelle / auditive immédiate");
-    lines.push("- [ ] Promesse ou question percutante");
+    lines.push(`### ${++n}. ${t.shortHook}`);
+    lines.push(...bullets(2));
     lines.push("");
-    lines.push("### 2. Valeur (1-15s)");
-    lines.push("- [ ] Contenu principal / démonstration");
-    lines.push("- [ ] Point clé à retenir");
+    lines.push(`### ${++n}. ${t.shortValue}`);
+    lines.push(...bullets(2));
     lines.push("");
-    lines.push("### 3. CTA (15-30s)");
-    lines.push("- [ ] Action demandée (like, commentaire, abonnement)");
-    lines.push("- [ ] Transition / tease");
+    lines.push(`### ${++n}. ${t.shortCta}`);
+    lines.push(...bullets(2));
+    lines.push("");
+    lines.push("---");
     lines.push("");
     return lines;
   }
 
-  lines.push("### 1. Hook / Intro (0:00–0:XX)");
-  lines.push("> *Accroche, teaser, présentation rapide du problème*");
+  lines.push(`### ${++n}. ${t.introTitle}`);
+  lines.push(`> *${t.introHint}*`);
   lines.push("");
-  lines.push("- [ ] Accroche forte (question, stat, promesse)");
-  lines.push("- [ ] Présentation du sujet");
-  lines.push("- [ ] Ce que la vidéo va apporter");
+  lines.push(...bullets(3));
   lines.push("");
-  lines.push("### 2. Contexte / Problème (0:XX–X:XX)");
-  lines.push("> *Pourquoi ce sujet importe-t-il maintenant ?*");
+
+  lines.push(`### ${++n}. ${t.contextTitle}`);
+  lines.push(`> *${t.contextHint}*`);
   lines.push("");
-  lines.push("- [ ] Problème / douleur du viewer");
-  lines.push("- [ ] Pourquoi les solutions classiques échouent");
-  lines.push("- [ ] Transition vers la solution");
+  lines.push(...bullets(3));
   lines.push("");
 
   if (type === "tutoriel") {
-    lines.push("### 3. Prérequis / Matériel");
-    lines.push("- [ ] Matériel nécessaire");
-    lines.push("- [ ] Outils / logiciels requis");
-    lines.push("- [ ] Niveau de compétence attendu");
+    lines.push(`### ${++n}. ${t.prereqTitle}`);
+    lines.push(...bullets(3));
     lines.push("");
-    lines.push("### 4. Étapes détaillées (X:XX–X:XX)");
+
+    lines.push(`### ${++n}. ${t.stepsTitle}`);
     lines.push("");
-    lines.push("#### Étape 1");
-    lines.push("- [ ] Objectif de l'étape");
-    lines.push("- [ ] Instructions / démonstration");
-    lines.push("- [ ] Résultat attendu");
-    lines.push("");
-    lines.push("#### Étape 2");
-    lines.push("- [ ] Objectif de l'étape");
-    lines.push("- [ ] Instructions / démonstration");
-    lines.push("- [ ] Résultat attendu");
-    lines.push("");
-    lines.push("#### Étape N");
-    lines.push("- [ ] ...");
-    lines.push("");
+    for (const stepNum of ["1", "2", "N"]) {
+      lines.push(`#### ${t.stepLabel.replace("{n}", stepNum)}`);
+      lines.push(...bullets(3));
+      lines.push("");
+    }
   } else if (type === "review") {
-    lines.push("### 3. Unboxing / Premier regard");
-    lines.push("- [ ] Présentation du produit");
-    lines.push("- [ ] Premières impressions");
-    lines.push("- [ ] Qualité de fabrication");
+    lines.push(`### ${++n}. ${t.unboxTitle}`);
+    lines.push(...bullets(3));
     lines.push("");
-    lines.push("### 4. Points forts");
-    lines.push("- [ ] Avantage 1");
-    lines.push("- [ ] Avantage 2");
-    lines.push("- [ ] Avantage 3");
+
+    lines.push(`### ${++n}. ${t.strengthsTitle}`);
+    lines.push(...bullets(3));
     lines.push("");
-    lines.push("### 5. Points faibles");
-    lines.push("- [ ] Inconvénient 1");
-    lines.push("- [ ] Inconvénient 2");
+
+    lines.push(`### ${++n}. ${t.weaknessesTitle}`);
+    lines.push(...bullets(2));
     lines.push("");
-    lines.push("### 6. Verdict");
-    lines.push("- [ ] Recommandation finale");
-    lines.push("- [ ] Pour qui ? Pour qui pas ?");
-    lines.push("- [ ] Note / score");
+
+    lines.push(`### ${++n}. ${t.verdictTitle}`);
+    lines.push(...bullets(3));
     lines.push("");
   } else if (type === "vlog") {
-    lines.push("### 3. Déroulé");
-    lines.push("- [ ] Matin");
-    lines.push("- [ ] Déplacement / transition");
-    lines.push("- [ ] Activité principale");
-    lines.push("- [ ] Réflexion finale");
+    lines.push(`### ${++n}. ${t.vlogTitle}`);
+    lines.push(...bullets(4));
     lines.push("");
   } else if (type === "storytelling") {
-    lines.push("### 3. Déroulé narratif");
-    lines.push("- [ ] Introduction");
-    lines.push("- [ ] Déclencheur");
-    lines.push("- [ ] Montée");
-    lines.push("- [ ] Climax");
-    lines.push("- [ ] Résolution");
+    lines.push(`### ${++n}. ${t.storyTitle}`);
+    lines.push(...bullets(5));
     lines.push("");
   } else {
-    lines.push("### 3. Développement / Contenu principal (X:XX–X:XX)");
-    lines.push("> *Le cœur de la vidéo — structuré en étapes/logiques*");
+    lines.push(`### ${++n}. ${t.devTitle}`);
+    lines.push(`> *${t.devHint}*`);
     lines.push("");
-    lines.push("#### 3.1 [Étape / Point 1]");
-    lines.push("- [ ] Point clé");
-    lines.push("- [ ] Exemple / anecdote / démo");
-    lines.push("- [ ] Transition");
-    lines.push("");
-    lines.push("#### 3.2 [Étape / Point 2]");
-    lines.push("- [ ] Point clé");
-    lines.push("- [ ] Exemple / anecdote / démo");
-    lines.push("- [ ] Transition");
-    lines.push("");
-    lines.push("#### 3.N [Autres étapes...]");
-    lines.push("- [ ] ...");
-    lines.push("");
+    for (const sub of [t.devSub1, t.devSub2, t.devSubN]) {
+      lines.push(`#### ${sub}`);
+      lines.push(...bullets(3));
+      lines.push("");
+    }
   }
 
-  lines.push("### 4. Synthèse / Récap (X:XX–X:XX)");
-  lines.push("> *Résumé rapide des points clés*");
+  lines.push(`### ${++n}. ${t.synTitle}`);
+  lines.push(`> *${t.synHint}*`);
   lines.push("");
-  lines.push("- [ ] Point 1");
-  lines.push("- [ ] Point 2");
-  lines.push("- [ ] Point 3");
+  lines.push(...bullets(3));
   lines.push("");
-  lines.push("### 5. Call to Action / Outro (X:XX–Fin)");
-  lines.push("> *Action souhaitée + teaser prochaine vidéo*");
+
+  lines.push(`### ${++n}. ${t.outroTitle}`);
+  lines.push(`> *${t.outroHint}*`);
   lines.push("");
-  lines.push("- [ ] CTA principal (abonnez-vous, lien, commentaire)");
-  lines.push("- [ ] Teaser / prochaine vidéo");
-  lines.push("- [ ] Remerciements / signature");
+  lines.push(...bullets(3));
   lines.push("");
+
   lines.push("---");
   lines.push("");
   return lines;
 }
 
-function buildProductionNotes(): string[] {
+function buildProductionNotes(language: AppLanguage): string[] {
+  const t = T[language].template;
   return [
-    "## 🎨 Notes de production",
+    `## ${t.prodTitle}`,
     "",
-    "### Ressources / Liens à mentionner",
-    "- [ ] Lien 1",
-    "- [ ] Lien 2",
+    `### ${t.prodResources}`,
+    ...bullets(2),
     "",
-    "### Musiques / SFX",
-    "- [ ] Intro :",
-    "- [ ] Transitions :",
-    "- [ ] Outro :",
+    `### ${t.prodMusic}`,
+    `- ${t.musicIntro} :`,
+    `- ${t.musicTransitions} :`,
+    `- ${t.musicOutro} :`,
     "",
     "---",
     "",
   ];
 }
 
-function buildChecklist(): string[] {
+function buildChecklist(language: AppLanguage): string[] {
+  const t = T[language].template;
   return [
-    "## ✅ Checklist pré-publication",
-    "- [ ] Script relu et validé",
-    "- [ ] Tournage effectué",
-    "- [ ] Montage terminé",
-    "- [ ] Miniature créée",
-    "- [ ] Titre / description / tags optimisés",
-    "- [ ] Sous-titres ajoutés",
-    "- [ ] Programmé / publié",
+    `## ${t.checklistTitle}`,
+    ...bullets(7),
     "",
     "---",
     "",
@@ -221,14 +207,18 @@ export function generateTemplateMarkdown(
   config: VideoTemplateConfig,
   now: Date = new Date()
 ): string {
-  const sections: string[] = [];
-  sections.push(...buildHeader(config));
-  sections.push(...buildObjectiveSection());
-  sections.push(...buildScriptStructure(config.type));
-  sections.push(...buildProductionNotes());
-  sections.push(...buildChecklist());
+  const language: AppLanguage = config.language ?? "fr";
+  const t = T[language].template;
 
-  sections.push(`*Template généré automatiquement le ${formatDate(now)} via **Script Video Template Creator***`);
+  const sections: string[] = [];
+  sections.push(...buildFrontmatter(config));
+  sections.push(...buildHeader(config, language));
+  sections.push(...buildObjectiveSection(language));
+  sections.push(...buildScriptStructure(config.type, language));
+  sections.push(...buildProductionNotes(language));
+  sections.push(...buildChecklist(language));
+
+  sections.push(t.footer.replace("{date}", formatDateLocalized(now, language)));
 
   return sections.join("\n");
 }
@@ -237,4 +227,4 @@ export function generateFileName(theme: string): string {
   return `${sanitizeFileName(theme)}.md`;
 }
 
-export { sanitizeFileName, formatDate };
+export { sanitizeFileName };

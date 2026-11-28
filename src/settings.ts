@@ -1,5 +1,5 @@
 import { Plugin } from "obsidian";
-import { VideoTemplateSettings } from "./types";
+import type { VideoTemplateSettings } from "./types";
 
 export { VideoTemplateSettings } from "./types";
 
@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: VideoTemplateSettings = {
   defaultPlatform: "youtube",
   defaultTargetAudience: "",
   defaultDuration: 10,
+  defaultLanguage: "fr",
 };
 
 export async function loadSettings(plugin: Plugin): Promise<VideoTemplateSettings> {

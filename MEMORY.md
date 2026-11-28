@@ -1,0 +1,11 @@
+- [i18n.ts](src/i18n.ts) — Pack de traductions complètes FR/EN/ES/JA/KO/ZH, formats de date Intl par locale, labels de types/plateformes + `formatDateLocalized()` + `typeOptions()`, `platformOptions()`, `OTHER_PLATFORM_LABEL`
+- [types.ts](src/types.ts) — Nouveau type `AppLanguage`, champ `language?: AppLanguage` dans `VideoTemplateConfig`, champ `defaultLanguage: AppLanguage` dans `VideoTemplateSettings`
+- [settings.ts](src/settings.ts) — Défectail `defaultLanguage: "fr"` fusionné avec le `data.json` existant (pas écrasement)
+- [TemplateGenerator.ts](src/TemplateGenerator.ts) — Template entièrement traduit, dates au format local (`formatDateLocalized`) ; cases `- [ ]` remplacées par des puces vides `- ` (canevas à écrire) ; `generateTemplateMarkdown()` accepte `language` et traduit tout
+- [VideoTemplateModal.ts](src/VideoTemplateModal.ts) — Menu « Langue » en tête du modal ; re-rendu complet à chaque changement ; valeurs saisies préservées via état `ModalState`
+- [main.ts](src/main.ts) — Onglet de réglages traduit, champ « Langue par défaut » (dropdown), commandes et notices dans la langue choisie ; suppression des doublons `VIDEO_TYPES`/`PLATFORMS` (utilise maintenant les packs i18n)
+- [README.md](README.md) — Documentation mise à jour : section multilingue, puces vides, nouvelle option Langue, version 1.1.0, 11 tests
+- [manifest.json](manifest.json) — Version **1.1.0**
+- [package.json](package.json) — Version **1.1.0**, scripts build/dev avec `--format=cjs`
+- [devlog.md](devlog.md) — Journalisé sous « 2026-11-28 — v1.1.0 : multilingue (6 langues) + fin des cases à cocher »
+- [tests/TemplateGenerator.test.ts](tests/TemplateGenerator.test.ts) — 11 tests (header centré/méta aérée, suppression cases à cocher, frontmatter YAML, structures, nom de fichier, date fr, template en, dates ja/ko/zh/es localisées)

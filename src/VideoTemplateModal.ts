@@ -1,169 +1,383 @@
 import { App, Modal, Notice } from "obsidian";
 
-import { VideoTemplateConfig, VideoType, Platform, VideoTemplateSettings } from "./types";
+import type { VideoTemplateConfig, VideoType, Platform, AppLanguage, VideoTemplateSettings } from "./types";
 import { generateTemplateMarkdown, generateFileName } from "./TemplateGenerator";
 import { DEFAULT_SETTINGS } from "./settings";
+import { LANGUAGES, T, typeOptions, platformOptions, formatDateLocalized, parseDateLocalized, reformatDateLocalized } from "./i18n";
 
-const VIDEO_TYPES: { value: VideoType; label: string }[] = [
-  { value: "educationnel", label: "Éducatif" },
-  { value: "tutoriel", label: "Tutoriel" },
-  { value: "review", label: "Review" },
-  { value: "vlog", label: "Vlog" },
-  { value: "storytelling", label: "Storytelling" },
-  { value: "short", label: "Short" },
-  { value: "autre", label: "Autre" },
-];
+interface ModalState {
+  theme: string;
+  duration: string;
+  type: VideoType;
+  platform: Platform;
+  deadline: string;
+  audience: string;
+  keywords: string;
+  folder: string;
+}
 
-const PLATFORMS: { value: Platform; label: string }[] = [
-  { value: "youtube", label: "YouTube" },
-  { value: "tiktok", label: "TikTok" },
-  { value: "reels", label: "Reels" },
-  { value: "shorts", label: "Shorts" },
-  { value: "autre", label: "Autre" },
-];
+// Retrait gauche interne commun à tous les champs. Quand une icône de fond
+// est appliquée (iconClass), le texte démarre après l'icône pour garder une
+// colonne de texte alignée sur tous les champs.
+const FIELD_PAD_LEFT = "8px";
+const ICON_PAD_LEFT = "32px";
+
+function styleField(el: HTMLElement, marginBottom = "8px", iconClass?: string): void {
+  el.style.width = "100%";
+  el.style.marginBottom = marginBottom;
+  el.style.padding = "6px 8px";
+  el.style.borderRadius = "4px";
+  el.style.paddingLeft = iconClass ? ICON_PAD_LEFT : FIELD_PAD_LEFT;
+  if (iconClass) {
+    el.style.backgroundRepeat = "no-repeat";
+    el.style.backgroundSize = "16px 16px";
+    el.style.backgroundPosition = "left 8px center";
+    el.classList.add(iconClass);
+  }
+}
+
+// Injection CSS pour les icônes de champ (style liseré / regular, via le CDN Iconify).
+// Les icônes sont chargées comme fond interne de chaque entrée (pas à côté),
+// le texte démarre après l'icône (padding-left réservé) pour une colonne alignée.
+let fieldIconsInjected = false;
+function injectFieldIcons(): void {
+  if (fieldIconsInjected) return;
+  fieldIconsInjected = true;
+  const style = document.createElement("style");
+  style.textContent = [
+    // Thème
+    ".vt-theme { background-image: url('https://api.iconify.design/feather/video.svg?color=%23808080') !important; }",
+    // Durée
+    ".vt-duration { background-image: url('https://api.iconify.design/feather/clock.svg?color=%23808080') !important; }",
+    // Type
+    ".vt-type { background-image: url('https://api.iconify.design/feather/film.svg?color=%23808080') !important; }",
+    // Plateforme
+    ".vt-platform { background-image: url('https://api.iconify.design/feather/tv.svg?color=%23808080') !important; }",
+    // Deadline
+    ".vt-deadline { background-image: url('https://api.iconify.design/feather/calendar.svg?color=%23808080') !important; }",
+    // Public cible
+    ".vt-audience { background-image: url('https://api.iconify.design/feather/users.svg?color=%23808080') !important; }",
+    // Tags / Mots-clés
+    ".vt-keywords { background-image: url('https://api.iconify.design/feather/tag.svg?color=%23808080') !important; }",
+    // Dossier
+    ".vt-folder { background-image: url('https://api.iconify.design/feather/folder.svg?color=%23808080') !important; }",
+  ].join("\n");
+  document.head.appendChild(style);
+}
+
+let deadlineStyleInjected = false;
+function injectDeadlineStyle(): void {
+  if (deadlineStyleInjected) return;
+  deadlineStyleInjected = true;
+  const style = document.createElement("style");
+  style.textContent = ".vt-deadline::-webkit-calendar-picker-indicator { display: none; }";
+  document.head.appendChild(style);
+}
+
+const FLAGS: Record<AppLanguage, string> = {
+  fr: "fr",
+  en: "gb",
+  es: "es",
+  ja: "jp",
+  ko: "kr",
+  zh: "cn",
+};
+
+// Icône de plateforme (Logo Iconify) par valeur de plateforme (.svg requis par l'API Iconify)
+const PLATFORM_LOGO_ICON: Record<string, string> = {
+  youtube: "simple-icons/youtube.svg",
+  tiktok: "simple-icons/tiktok.svg",
+  reels: "simple-icons/instagram.svg",
+  shorts: "simple-icons/youtube.svg",
+  autre: "feather/globe.svg",
+};
 
 export class VideoTemplateModal extends Modal {
-  theme: string;
   settings: VideoTemplateSettings;
+  language: AppLanguage;
+  state: ModalState;
 
   constructor(app: App, settings: VideoTemplateSettings, theme: string = "") {
     super(app);
     this.settings = settings;
-    this.theme = theme;
+    this.language = settings.defaultLanguage || "fr";
+    this.state = {
+      theme,
+      duration: String(settings.defaultDuration || DEFAULT_SETTINGS.defaultDuration),
+      type: settings.defaultType,
+      platform: settings.defaultPlatform,
+      deadline: "",
+      audience: settings.defaultTargetAudience || "",
+      keywords: "",
+      folder: settings.defaultFolder || "",
+    };
   }
 
   onOpen() {
+    this.render();
+  }
+
+  private ui() {
+    return T[this.language].ui;
+  }
+
+  // Deadline gérée via texte + format selon la langue
+  private deadlineToFormat: string = "";
+  private languageFrom: AppLanguage = "fr";
+
+  private render() {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: "Créer un template vidéo" });
+
+    const ui = this.ui();
+    const s = this.state;
+    contentEl.createEl("h2", { text: ui.modalTitle });
+
+    // Language (boutons : les drapeaux ne s'affichent pas en couleur dans un <select> natif sous Windows)
+    const langRow = contentEl.createEl("div");
+    langRow.style.display = "flex";
+    langRow.style.gap = "4px";
+    langRow.style.marginBottom = "8px";
+    for (const opt of LANGUAGES) {
+      const selected = opt.value === this.language;
+      const btn = langRow.createEl("button");
+      btn.style.borderRadius = "4px";
+      btn.style.padding = "4px 6px";
+      btn.style.fontSize = "12px";
+      btn.style.flex = "1 1 0";
+      btn.style.minWidth = "0";
+      if (selected) {
+        btn.style.backgroundColor = "var(--interactive-accent)";
+        btn.style.color = "var(--text-on-accent)";
+        btn.style.border = "1px solid var(--interactive-accent)";
+      } else {
+        btn.style.backgroundColor = "var(--background-secondary)";
+        btn.style.color = "var(--text-normal)";
+        btn.style.border = "1px solid var(--background-modifier-border)";
+      }
+      const img = btn.createEl("img");
+      img.src = `https://flagcdn.com/w80/${FLAGS[opt.value]}.png`;
+      img.width = 18;
+      img.style.height = "12px";
+      img.style.display = "inline-block";
+      img.style.verticalAlign = "middle";
+      img.style.marginRight = "4px";
+      img.style.flexShrink = "0";
+      const label = btn.createSpan({ text: opt.label });
+      label.style.verticalAlign = "middle";
+      btn.onclick = () => {
+        // Recharger la valeur saisie dans l'état (s.deadline n'est sinon jamais
+        // rechargi avant « Créer »), puis reformater au format de la nouvelle
+        // langue : la saisie reste visible même si la langue est inchangée ou
+        // si la date est invalide
+        s.deadline = deadlineInput.value;
+        this.deadlineToFormat = s.deadline;
+        this.languageFrom = this.language;
+        this.language = opt.value;
+        this.render();
+      };
+    }
 
     // Theme
     const themeInput = contentEl.createEl("input", {
       type: "text",
-      placeholder: "Thème de la vidéo *",
-      value: this.theme,
+      placeholder: ui.themePlaceholder,
+      value: s.theme,
     });
-    themeInput.style.width = "100%";
-    themeInput.style.marginBottom = "8px";
-    themeInput.style.padding = "6px";
-    themeInput.style.borderRadius = "4px";
+    styleField(themeInput, "8px", "vt-theme");
 
-    // Duration
-    const durationInput = contentEl.createEl("input", {
+    // Duration (avec label « min » non modifiable à droite)
+    const durationWrap = contentEl.createEl("div");
+    durationWrap.style.display = "flex";
+    durationWrap.style.alignItems = "center";
+    durationWrap.style.gap = "6px";
+    durationWrap.style.marginBottom = "8px";
+    const durationInput = durationWrap.createEl("input", {
       type: "number",
-      placeholder: "Durée estimée (min)",
-      value: String(this.settings.defaultDuration || DEFAULT_SETTINGS.defaultDuration),
+      placeholder: ui.durationPlaceholder,
+      value: s.duration,
     });
     durationInput.min = "1";
-    durationInput.style.width = "100%";
-    durationInput.style.marginBottom = "8px";
-    durationInput.style.padding = "6px";
-    durationInput.style.borderRadius = "4px";
+    styleField(durationInput, "0px", "vt-duration");
+    durationInput.style.marginBottom = "0";
+    const durationUnit = durationWrap.createEl("span", { text: ui.minutes });
+    durationUnit.style.color = "var(--text-muted)";
+    durationUnit.style.fontSize = "12px";
+    durationUnit.style.whiteSpace = "nowrap";
+    durationUnit.style.flexShrink = "0";
 
     // Type
     const typeSelect = contentEl.createEl("select");
-    typeSelect.style.width = "100%";
-    typeSelect.style.marginBottom = "8px";
-    typeSelect.style.padding = "6px";
-    typeSelect.innerHTML = VIDEO_TYPES.map(
-      (opt) => `<option value="${opt.value}" ${opt.value === this.settings.defaultType ? "selected" : ""}>${opt.label}</option>`
-    ).join("");
+    typeSelect.innerHTML = typeOptions(this.language)
+      .map((opt) => `<option value="${opt.value}" ${opt.value === s.type ? "selected" : ""}>${opt.label}</option>`)
+      .join("");
+    styleField(typeSelect, "8px", "vt-type");
 
-    // Platform
-    const platformSelect = contentEl.createEl("select");
-    platformSelect.style.width = "100%";
-    platformSelect.style.marginBottom = "8px";
-    platformSelect.style.padding = "6px";
-    platformSelect.innerHTML = PLATFORMS.map(
-      (opt) => `<option value="${opt.value}" ${opt.value === this.settings.defaultPlatform ? "selected" : ""}>${opt.label}</option>`
-    ).join("");
+    // Platform (logo dynamique à l'intérieur du champ + select)
+    const platformWrap = contentEl.createEl("div");
+    platformWrap.style.position = "relative";
+    platformWrap.style.display = "flex";
+    platformWrap.style.alignItems = "center";
+    platformWrap.style.marginBottom = "8px";
 
-    // Deadline
+    const platformLogo = platformWrap.createEl("img");
+    platformLogo.width = 16;
+    platformLogo.style.position = "absolute";
+    platformLogo.style.left = "8px";
+    platformLogo.style.top = "50%";
+    platformLogo.style.transform = "translateY(-50%)";
+    platformLogo.style.pointerEvents = "none";
+
+    const platformSelect = platformWrap.createEl("select");
+    platformSelect.innerHTML = platformOptions(this.language)
+      .map((opt) => `<option value="${opt.value}" ${opt.value === s.platform ? "selected" : ""}>${opt.label}</option>`)
+      .join("");
+    styleField(platformSelect, "0px");
+    platformSelect.style.paddingLeft = ICON_PAD_LEFT;
+
+    const refreshPlatformLogo = () => {
+      platformLogo.src = `https://api.iconify.design/${PLATFORM_LOGO_ICON[platformSelect.value as Platform]}?color=%23808080`;
+    };
+    refreshPlatformLogo();
+    platformSelect.addEventListener("change", refreshPlatformLogo);
+
+    // Deadline (champ texte : le format suit la langue sélectionnée)
+    // Reformatage automatique : à chaque clic sur un bouton de langue, la
+    // valeur saisie est reformatée au format de la nouvelle langue.
     const deadlineInput = contentEl.createEl("input", {
-      type: "date",
-      placeholder: "Deadline (optionnel)",
+      type: "text",
+      placeholder: ui.deadlinePlaceholder,
+      value: s.deadline,
     });
-    deadlineInput.style.width = "100%";
-    deadlineInput.style.marginBottom = "8px";
-    deadlineInput.style.padding = "6px";
-    deadlineInput.style.borderRadius = "4px";
+    deadlineInput.addEventListener("input", () => {
+      s.deadline = deadlineInput.value;
+    });
+    // À la perte de focus : si la saisie est une date valide, elle est
+    // normalisée au format de la langue courante (ex. 31/12/2026 → 2026/12/31 en JA).
+    // Saisie invalide : le texte reste tel quel, rien n'est cassé.
+    deadlineInput.addEventListener("blur", () => {
+      const parsed = parseDateLocalized(deadlineInput.value.trim(), this.language);
+      if (parsed) {
+        deadlineInput.value = s.deadline = formatDateLocalized(parsed, this.language);
+      }
+    });
+    styleField(deadlineInput, "8px", "vt-deadline");
+    deadlineInput.classList.add("vt-deadline");
+    injectDeadlineStyle();
+
+    // Reformattage de la deadline saisie après changement de langue
+    if (this.deadlineToFormat && this.languageFrom !== this.language) {
+      s.deadline = deadlineInput.value = reformatDateLocalized(this.deadlineToFormat, this.languageFrom, this.language);
+      this.deadlineToFormat = "";
+      this.languageFrom = this.language;
+    }
 
     // Audience
     const audienceInput = contentEl.createEl("input", {
       type: "text",
-      placeholder: "Public cible (optionnel)",
-      value: this.settings.defaultTargetAudience || "",
+      placeholder: ui.audiencePlaceholder,
+      value: s.audience,
     });
-    audienceInput.style.width = "100%";
-    audienceInput.style.marginBottom = "8px";
-    audienceInput.style.padding = "6px";
-    audienceInput.style.borderRadius = "4px";
+    styleField(audienceInput, "8px", "vt-audience");
 
     // Keywords
     const keywordsInput = contentEl.createEl("input", {
       type: "text",
-      placeholder: "Tags / Mots-clés (optionnel)",
+      placeholder: ui.keywordsPlaceholder,
+      value: s.keywords,
     });
-    keywordsInput.style.width = "100%";
-    keywordsInput.style.marginBottom = "8px";
-    keywordsInput.style.padding = "6px";
-    keywordsInput.style.borderRadius = "4px";
+    styleField(keywordsInput, "8px", "vt-keywords");
 
     // Folder
     const folderInput = contentEl.createEl("input", {
       type: "text",
-      placeholder: "Dossier de destination (optionnel, ex: Templates)",
-      value: this.settings.defaultFolder || "",
+      placeholder: ui.folderPlaceholder,
+      value: s.folder,
     });
-    folderInput.style.width = "100%";
-    folderInput.style.marginBottom = "16px";
-    folderInput.style.padding = "6px";
-    folderInput.style.borderRadius = "4px";
+    styleField(folderInput, "16px", "vt-folder");
+
+    // Injection des icônes (une seule fois)
+    injectFieldIcons();
 
     // Buttons
     const buttonRow = contentEl.createEl("div");
     buttonRow.style.display = "flex";
     buttonRow.style.gap = "8px";
     buttonRow.style.justifyContent = "flex-end";
+    buttonRow.style.marginTop = "8px";
 
-    const cancelButton = buttonRow.createEl("button", { text: "Annuler" });
-    const createButton = buttonRow.createEl("button", { text: "Créer" });
-    createButton.style.marginLeft = "8px";
+    const cancelButton = buttonRow.createEl("button", { text: ui.cancel });
+    const createButton = buttonRow.createEl("button", { text: ui.create });
+    // Bouton « Créer » accentué (violet via la couleur d'accent du thème)
     createButton.style.backgroundColor = "var(--interactive-accent)";
     createButton.style.color = "var(--text-on-accent)";
+    createButton.style.border = "1px solid var(--interactive-accent)";
 
     cancelButton.onclick = () => this.close();
 
     createButton.onclick = async () => {
+      // Relecture des valeurs actuelles
+      s.theme = themeInput.value;
+      s.duration = durationInput.value;
+      s.type = typeSelect.value as VideoType;
+      s.platform = platformSelect.value as Platform;
+      s.deadline = deadlineInput.value;
+      s.audience = audienceInput.value;
+      s.keywords = keywordsInput.value;
+      s.folder = folderInput.value;
+
       const theme = themeInput.value.trim();
       if (!theme) {
-        new Notice("Le thème est obligatoire");
+        new Notice(ui.themeRequired);
         themeInput.focus();
         return;
       }
 
+      // Conversion de la deadline saisie (texte au format de la langue → Date)
+      let deadline: Date | undefined;
+      if (s.deadline.trim()) {
+        deadline = parseDateLocalized(s.deadline.trim(), this.language) ?? undefined;
+        if (!deadline) {
+          new Notice(ui.deadlineInvalid);
+          deadlineInput.focus();
+          return;
+        }
+      }
+
       const config: VideoTemplateConfig = {
         theme,
-        type: typeSelect.value as VideoType,
-        platform: platformSelect.value as Platform,
-        duration: Number(durationInput.value) || DEFAULT_SETTINGS.defaultDuration,
-        deadline: deadlineInput.value ? new Date(deadlineInput.value) : undefined,
-        targetAudience: audienceInput.value || undefined,
-        keywords: keywordsInput.value || undefined,
+        type: s.type,
+        platform: s.platform,
+        duration: Number(s.duration) || DEFAULT_SETTINGS.defaultDuration,
+        language: this.language,
+        deadline,
+        targetAudience: s.audience.trim() || undefined,
+        keywords: s.keywords.trim() || undefined,
       };
 
       const markdown = generateTemplateMarkdown(config);
-      const folderPath = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
+      const folderPath = s.folder.trim().replace(/^\/+|\/+$/g, "");
       const fileName = generateFileName(theme);
       const filePath = folderPath ? `${folderPath}/${fileName}` : fileName;
 
       try {
-        const file = await this.app.vault.create(filePath, markdown);
-        new Notice(`Template créé : ${file.path}`);
+        // Collision : ajoute un suffixe -1, -2, ... sans jamais écraser
+        const dotIndex = filePath.lastIndexOf(".");
+        const base = dotIndex === -1 ? filePath : filePath.slice(0, dotIndex);
+        const ext = dotIndex === -1 ? "" : filePath.slice(dotIndex);
+        let target = filePath;
+        let counter = 1;
+        while (this.app.vault.getAbstractFileByPath(target)) {
+          target = `${base}-${counter}${ext}`;
+          counter += 1;
+        }
+        const file = await this.app.vault.create(target, markdown);
+        new Notice(ui.created.replace("{path}", file.path));
         this.close();
       } catch (error) {
         console.error("Erreur création fichier:", error);
-        new Notice("Erreur lors de la création du template");
+        const detail = error instanceof Error ? error.message : String(error);
+        new Notice(ui.error.replace("{detail}", detail), 10000);
       }
     };
   }
