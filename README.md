@@ -34,9 +34,9 @@ Obsidian plugin that generates structured Markdown templates for internet video 
 | Field | Required | Description |
 |---|---|---|
 | Theme | ✅ Yes | Video subject title |
-| Estimated duration (min) | no | Default : parameter value (10) |
-| Video type | no | Choose among 7 types, default configurable |
-| Platform | no | YouTube / TikTok / Reels / Shorts / Other |
+| Estimated duration (min) | ✅ Yes | Default : parameter value (10) |
+| Video type | ✅ Yes | Choose among 7 types, default configurable |
+| Platform | ✅ Yes | YouTube / TikTok / Reels / Shorts / Other |
 | Deadline | no | Optional date (displayed in the meta section) |
 | Target audience | no | Displayed in the meta section |
 | Tags / Keywords | no | Separated by commas → converted to `#tags` |
