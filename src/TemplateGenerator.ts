@@ -41,10 +41,8 @@ function buildFrontmatter(config: VideoTemplateConfig): string[] {
 function buildHeader(config: VideoTemplateConfig, language: AppLanguage): string[] {
   const t = T[language].template;
   const lines: string[] = [];
-  // Titre centré via HTML inline (rendu immédiat dans Obsidian)
-  lines.push('<div style="text-align:center">');
-  lines.push(`<h1>${t.title.replace("{theme}", config.theme)}</h1>`);
-  lines.push("</div>");
+  // Titre : thème seulement (pas de "Script:" ni de nom de fichier)
+  lines.push(`<div style="text-align:center"><h1>${config.theme}</h1></div>`);
   lines.push("");
   // Section Méta aérée : un champ par ligne, uniquement les présents
   const meta: string[] = [];

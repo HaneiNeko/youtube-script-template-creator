@@ -178,7 +178,7 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingAudience: "Public cible par défaut",
     },
     template: {
-      title: "Script : {theme}",
+      title: "{theme}",
       metaType: "Type",
       metaPlatform: "Plateforme",
       metaDuration: "Durée",
@@ -253,7 +253,7 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingAudience: "Default target audience",
     },
     template: {
-      title: "Script: {theme}",
+      title: "{theme}",
       metaType: "Type",
       metaPlatform: "Platform",
       metaDuration: "Duration",
@@ -328,7 +328,7 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingAudience: "Audiencia objetivo predeterminada",
     },
     template: {
-      title: "Guion: {theme}",
+      title: "{theme}",
       metaType: "Tipo",
       metaPlatform: "Plataforma",
       metaDuration: "Duración",
@@ -403,7 +403,7 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingAudience: "既定のターゲット視聴者",
     },
     template: {
-      title: "脚本: {theme}",
+      title: "{theme}",
       metaType: "タイプ",
       metaPlatform: "プラットフォーム",
       metaDuration: "時間",
@@ -478,7 +478,7 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingAudience: "기본 타겟 시청자",
     },
     template: {
-      title: "대본: {theme}",
+      title: "{theme}",
       metaType: "유형",
       metaPlatform: "플랫폼",
       metaDuration: "길이",
@@ -553,7 +553,7 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingAudience: "默认目标观众",
     },
     template: {
-      title: "脚本: {theme}",
+      title: "{theme}",
       metaType: "类型",
       metaPlatform: "平台",
       metaDuration: "时长",

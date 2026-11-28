@@ -17,9 +17,7 @@ describe('TemplateGenerator', () => {
 
   test('génère un header centré et une méta aérée', () => {
     const markdown = generateTemplateMarkdown(config);
-    expect(markdown).toContain('<div style="text-align:center">');
-    expect(markdown).toContain('<h1>Script : Comment organiser son espace de travail</h1>');
-    expect(markdown).toContain('</div>');
+    expect(markdown).toContain('<div style="text-align:center"><h1>Comment organiser son espace de travail</h1></div>');
     expect(markdown).toContain('- **Type** : Tutoriel');
     expect(markdown).toContain('- **Plateforme** : YouTube');
     expect(markdown).toContain('- **Durée** : ~15 min');
@@ -80,7 +78,7 @@ describe('TemplateGenerator', () => {
 
   test('génère un template anglais', () => {
     const markdown = generateTemplateMarkdown({ ...config, language: 'en', keywords: undefined, targetAudience: undefined });
-    expect(markdown).toContain('<h1>Script: Comment organiser son espace de travail</h1>');
+    expect(markdown).toContain('<h1>Comment organiser son espace de travail</h1>');
     expect(markdown).toContain('- **Type** : Tutorial');
     expect(markdown).toContain('- **Duration** : ~15 min');
     expect(markdown).toContain('- **Deadline** : 12/31/2026');

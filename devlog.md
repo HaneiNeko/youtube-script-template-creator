@@ -170,6 +170,16 @@ Ce journal de développement suit l'évolution du plugin du début à la fin, av
 
 ---
 
+### 2026-11-28 — Suite : titre = thème seul + export PDF depuis le modal
+- **Template : titre simplifié** — le header affiche uniquement le thème (`<div style="text-align:center"><h1><thème></h1></div>`) : plus de préfixe « Script : » ni de nom de fichier ; les 6 packs i18n alignés sur `title: "{theme}"`
+- **`src/VideoTemplateModal.ts` : bouton « Exporter en PDF »** — génère le template avec les valeurs saisies, l'ouvre dans une fenêtre d'impression (A4, `window.print()`), le dialogue système permet de choisir le fichier de destination ; aucune dépendance ajoutée ; si le pop-up est bloqué, une notice est affichée
+- `tests/TemplateGenerator.test.ts` : 2 assertions de titre mises à jour
+- Contrôles : `npm test` **11/11** ✅ · `tsc --noEmit` ✅ · build `main.js` (34,0 ko) ✅
+- Déploiement dans le vault : checksum identique projet ↔ vault (`b6ffae52…`)
+- **À savoir** : le libellé « Exporter en PDF » est en français (non i18n), le markdown est inséré brut dans la page d'impression (pas de rendu HTML des titres/sections)
+
+---
+
 ### 2026-11-27 — Phase 6 terminée + commit de sauvegarde
 - `npm install` exécuté (Node.js v26.13.1, npm 11.20.0 détectés sur la machine)
 - `npm run build` : `main.js` généré avec succès (12 kb)

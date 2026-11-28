@@ -56,7 +56,7 @@ tags:
 ---
 
 <div style="text-align:center">
-<h1>Script : <thème></h1>
+<h1><thème></h1>
 </div>
 
 - **Type** : <type>
@@ -74,12 +74,13 @@ tags:
 ## Checklist pré-publication
 ```
 
-- Le titre est centré via HTML inline (rendu immédiat dans Obsidian).
+- Le titre est centré via HTML inline (rendu immédiat dans Obsidian) et affiche **le thème seul** (pas de préfixe ni de nom de fichier).
 - Les tags sont dans une frontmatter YAML (`tags: [...]`), compatible avec les requêtes Obsidian (`tag:xxx`).
 - Le style est **minimaliste, sans émoji** (v1.0.1).
 - Les puces sont **vides** (`- `) : le template est un canevas à écrire, sans cases à cocher (v1.1.0).
 - Le contenu du template et le format de date sont générés dans la **langue choisie** (v1.1.0) — ex. en anglais `Duration: ~15 min`, en japonais `締め切り: 2026/12/31`.
 - Le nom de fichier est le thème normalisé : `mon-theme` → `mon-theme.md`.
+- Le bouton **« Exporter en PDF »** ouvre une fenêtre d'impression du template (format A4) : via le dialogue d'impression d'Obsidian, l'utilisateur choisit « Enregistrer en PDF » et le fichier de destination (aucune dépendance ajoutée).
 
 ## Paramètres
 
