@@ -114,6 +114,8 @@ export class VideoTemplateModal extends Modal {
       placeholder: ui.themePlaceholder,
       value: s.theme,
     });
+    styleField(themeInput);
+
     // Duration
     const durationInput = contentEl.createEl("input", {
       type: "number",
