@@ -8,8 +8,8 @@ import { LANGUAGES, T, typeOptions, platformOptions, formatDateLocalized, parseD
 interface ModalState {
   theme: string;
   duration: string;
-  type: VideoType;
-  platform: Platform;
+  type: VideoType | "";
+  platform: Platform | "";
   deadline: string;
   audience: string;
   keywords: string;
@@ -49,8 +49,6 @@ function injectFieldIcons(): void {
     ".vt-theme { background-image: url('https://api.iconify.design/feather/video.svg?color=%23808080') !important; }",
     // Durée
     ".vt-duration { background-image: url('https://api.iconify.design/feather/clock.svg?color=%23808080') !important; }",
-    // Type
-    ".vt-type { background-image: url('https://api.iconify.design/feather/film.svg?color=%23808080') !important; }",
     // Plateforme
     ".vt-platform { background-image: url('https://api.iconify.design/feather/tv.svg?color=%23808080') !important; }",
     // Deadline
@@ -92,6 +90,45 @@ const PLATFORM_LOGO_ICON: Record<string, string> = {
   autre: "feather/globe.svg",
 };
 
+// Icône par type de vidéo (même style que PLATFORM_LOGO_ICON, Feather via Iconify)
+const TYPE_ICON: Record<VideoType, string> = {
+  educationnel: "feather/award.svg",
+  tutoriel: "feather/book-open.svg",
+  review: "feather/star.svg",
+  vlog: "feather/camera.svg",
+  storytelling: "feather/book.svg",
+  short: "feather/zap.svg",
+  autre: "feather/more-horizontal.svg",
+};
+
+// Chevron affiché à droite des menus déroulants (indice visuel)
+const DROPDOWN_ARROW_URL = "https://api.iconify.design/feather/chevron-down.svg?color=%23808080";
+
+// Style commun des <select> : masque la flèche native (le chevron est ajouté en img),
+// et grise le texte tant que la valeur par défaut (vide) est sélectionnée.
+function styleSelect(select: HTMLSelectElement): void {
+  select.style.appearance = "none";
+  select.style.webkitAppearance = "none";
+  select.style.paddingRight = ICON_PAD_LEFT;
+  select.style.cursor = "pointer";
+  const applyPlaceholderColor = () => {
+    select.style.color = select.value === "" ? "var(--text-faint)" : "var(--text-normal)";
+  };
+  applyPlaceholderColor();
+  select.addEventListener("change", applyPlaceholderColor);
+}
+
+function addDropdownArrow(wrap: HTMLElement): void {
+  const arrow = wrap.createEl("img");
+  arrow.src = DROPDOWN_ARROW_URL;
+  arrow.width = 14;
+  arrow.style.position = "absolute";
+  arrow.style.right = "8px";
+  arrow.style.top = "50%";
+  arrow.style.transform = "translateY(-50%)";
+  arrow.style.pointerEvents = "none";
+}
+
 export class VideoTemplateModal extends Modal {
   settings: VideoTemplateSettings;
   language: AppLanguage;
@@ -103,7 +140,7 @@ export class VideoTemplateModal extends Modal {
     this.language = settings.defaultLanguage || "fr";
     this.state = {
       theme,
-      duration: String(settings.defaultDuration || DEFAULT_SETTINGS.defaultDuration),
+      duration: "",
       type: settings.defaultType,
       platform: settings.defaultPlatform,
       deadline: "",
@@ -206,12 +243,37 @@ export class VideoTemplateModal extends Modal {
     durationUnit.style.whiteSpace = "nowrap";
     durationUnit.style.flexShrink = "0";
 
-    // Type
-    const typeSelect = contentEl.createEl("select");
+    // Type (icône dynamique à gauche du select — même mécanisme que la plateforme)
+    const typeWrap = contentEl.createEl("div");
+    typeWrap.style.position = "relative";
+    typeWrap.style.display = "flex";
+    typeWrap.style.alignItems = "center";
+    typeWrap.style.marginBottom = "8px";
+
+    const typeIcon = typeWrap.createEl("img");
+    typeIcon.width = 16;
+    typeIcon.style.position = "absolute";
+    typeIcon.style.left = "8px";
+    typeIcon.style.top = "50%";
+    typeIcon.style.transform = "translateY(-50%)";
+    typeIcon.style.pointerEvents = "none";
+
+    const typeSelect = typeWrap.createEl("select");
     typeSelect.innerHTML = typeOptions(this.language)
       .map((opt) => `<option value="${opt.value}" ${opt.value === s.type ? "selected" : ""}>${opt.label}</option>`)
       .join("");
-    styleField(typeSelect, "8px", "vt-type");
+    styleField(typeSelect, "0px");
+    typeSelect.style.paddingLeft = ICON_PAD_LEFT;
+    styleSelect(typeSelect);
+    addDropdownArrow(typeWrap);
+
+    const refreshTypeIcon = () => {
+      // Tant que la valeur par défaut (vide) est sélectionnée, on montre une icône neutre
+      const key = (typeSelect.value || "autre") as VideoType;
+      typeIcon.src = `https://api.iconify.design/${TYPE_ICON[key]}?color=%23808080`;
+    };
+    refreshTypeIcon();
+    typeSelect.addEventListener("change", refreshTypeIcon);
 
     // Platform (logo dynamique à l'intérieur du champ + select)
     const platformWrap = contentEl.createEl("div");
@@ -234,9 +296,12 @@ export class VideoTemplateModal extends Modal {
       .join("");
     styleField(platformSelect, "0px");
     platformSelect.style.paddingLeft = ICON_PAD_LEFT;
+    styleSelect(platformSelect);
+    addDropdownArrow(platformWrap);
 
     const refreshPlatformLogo = () => {
-      platformLogo.src = `https://api.iconify.design/${PLATFORM_LOGO_ICON[platformSelect.value as Platform]}?color=%23808080`;
+      const key = platformSelect.value || "youtube";
+      platformLogo.src = `https://api.iconify.design/${PLATFORM_LOGO_ICON[key]}?color=%23808080`;
     };
     refreshPlatformLogo();
     platformSelect.addEventListener("change", refreshPlatformLogo);
@@ -333,6 +398,25 @@ export class VideoTemplateModal extends Modal {
         return;
       }
 
+      if (!s.type) {
+        new Notice(ui.typeRequired);
+        typeSelect.focus();
+        return;
+      }
+
+      if (!s.platform) {
+        new Notice(ui.platformRequired);
+        platformSelect.focus();
+        return;
+      }
+
+      const durationValue = Number(s.duration);
+      if (!Number.isFinite(durationValue) || durationValue <= 0) {
+        new Notice(ui.durationRequired);
+        durationInput.focus();
+        return;
+      }
+
       // Conversion de la deadline saisie (texte au format de la langue → Date)
       let deadline: Date | undefined;
       if (s.deadline.trim()) {
@@ -348,7 +432,7 @@ export class VideoTemplateModal extends Modal {
         theme,
         type: s.type,
         platform: s.platform,
-        duration: Number(s.duration) || DEFAULT_SETTINGS.defaultDuration,
+        duration: durationValue,
         language: this.language,
         deadline,
         targetAudience: s.audience.trim() || undefined,

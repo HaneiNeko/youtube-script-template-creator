@@ -5,10 +5,10 @@ export { VideoTemplateSettings } from "./types";
 
 export const DEFAULT_SETTINGS: VideoTemplateSettings = {
   defaultFolder: "",
-  defaultType: "educationnel",
-  defaultPlatform: "youtube",
+  defaultType: "",
+  defaultPlatform: "",
   defaultTargetAudience: "",
-  defaultDuration: 10,
+  defaultDuration: 0,
   defaultLanguage: "fr",
 };
 

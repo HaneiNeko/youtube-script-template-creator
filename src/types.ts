@@ -24,8 +24,8 @@ export interface VideoTemplateConfig {
 
 export interface VideoTemplateSettings {
   defaultFolder: string;
-  defaultType: VideoType;
-  defaultPlatform: Platform;
+  defaultType: VideoType | "";
+  defaultPlatform: Platform | "";
   defaultTargetAudience: string;
   defaultDuration: number;
   defaultLanguage: AppLanguage;
