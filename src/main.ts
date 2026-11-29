@@ -54,9 +54,9 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
       .addDropdown((dropdown) => {
         for (const t of typeOptions(lang)) dropdown.addOption(t.value, t.label);
         dropdown
-          .setValue(this.plugin.settings.defaultType)
+          .setValue(this.plugin.settings.defaultType || "")
           .onChange(async (value) => {
-            this.plugin.settings.defaultType = value as VideoType;
+            this.plugin.settings.defaultType = value === "" ? "" : (value as VideoType);
             await this.plugin.saveSettings();
           });
       });
@@ -66,9 +66,9 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
       .addDropdown((dropdown) => {
         for (const p of platformOptions(lang)) dropdown.addOption(p.value, p.label);
         dropdown
-          .setValue(this.plugin.settings.defaultPlatform)
+          .setValue(this.plugin.settings.defaultPlatform || "")
           .onChange(async (value) => {
-            this.plugin.settings.defaultPlatform = value as Platform;
+            this.plugin.settings.defaultPlatform = value === "" ? "" : (value as Platform);
             await this.plugin.saveSettings();
           });
       });
@@ -78,12 +78,17 @@ class VideoTemplateSettingsTab extends PluginSettingTab {
       .addText((text) =>
         text
           .setPlaceholder("10")
-          .setValue(String(this.plugin.settings.defaultDuration))
+          .setValue(String(this.plugin.settings.defaultDuration || ""))
           .onChange(async (value) => {
-            const parsed = Number(value);
-            if (Number.isFinite(parsed) && parsed > 0) {
-              this.plugin.settings.defaultDuration = parsed;
+            if (!value.trim()) {
+              this.plugin.settings.defaultDuration = 0;
               await this.plugin.saveSettings();
+            } else {
+              const parsed = Number(value);
+              if (Number.isFinite(parsed) && parsed > 0) {
+                this.plugin.settings.defaultDuration = parsed;
+                await this.plugin.saveSettings();
+              }
             }
           })
       );

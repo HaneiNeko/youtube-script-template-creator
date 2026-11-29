@@ -84,9 +84,14 @@ export const VIDEO_TYPE_LABELS: Record<AppLanguage, Record<VideoType, string>> =
 };
 
 const TYPE_ORDER: VideoType[] = ["educationnel", "tutoriel", "review", "vlog", "storytelling", "short", "autre"];
+const PLATFORM_ORDER: Platform[] = ["youtube", "tiktok", "reels", "shorts", "autre"];
 
-export function typeOptions(language: AppLanguage): { value: VideoType; label: string }[] {
-  return TYPE_ORDER.map((v) => ({ value: v, label: VIDEO_TYPE_LABELS[language][v] }));
+export function typeOptions(language: AppLanguage): { value: VideoType | ""; label: string }[] {
+  const options: { value: VideoType | ""; label: string }[] = [{ value: "", label: T[language].ui.typePlaceholder }];
+  for (const v of TYPE_ORDER) {
+    options.push({ value: v, label: VIDEO_TYPE_LABELS[language][v] });
+  }
+  return options;
 }
 
 const BRAND_PLATFORMS: Record<Exclude<Platform, "autre">, string> = {
@@ -100,11 +105,12 @@ export function platformLabel(p: Platform, language: AppLanguage): string {
   return p === "autre" ? OTHER_PLATFORM_LABEL[language] : BRAND_PLATFORMS[p];
 }
 
-export function platformOptions(language: AppLanguage): { value: Platform; label: string }[] {
-  return (["youtube", "tiktok", "reels", "shorts", "autre"] as Platform[]).map((v) => ({
-    value: v,
-    label: platformLabel(v, language),
-  }));
+export function platformOptions(language: AppLanguage): { value: Platform | ""; label: string }[] {
+  const options: { value: Platform | ""; label: string }[] = [{ value: "", label: T[language].ui.platformPlaceholder }];
+  for (const v of PLATFORM_ORDER) {
+    options.push({ value: v, label: platformLabel(v, language) });
+  }
+  return options;
 }
 
 const OTHER_PLATFORM_LABEL: Record<AppLanguage, string> = {
@@ -131,6 +137,11 @@ export interface UiStrings {
   cancel: string;
   create: string;
   themeRequired: string;
+  typeRequired: string;
+  platformRequired: string;
+  durationRequired: string;
+  typePlaceholder: string;
+  platformPlaceholder: string;
   created: string; // {path}
   error: string; // {detail}
   noActiveFile: string;
@@ -205,6 +216,8 @@ export const T: Record<AppLanguage, LanguagePack> = {
       modalTitle: "Créer un template vidéo",
       themePlaceholder: "Thème de la vidéo *",
       durationPlaceholder: "Durée estimée",
+      typePlaceholder: "Type de vidéo",
+      platformPlaceholder: "Plateforme",
       minutes: "min",
       deadlinePlaceholder: "Deadline (jj/mm/aaaa)",
       deadlineFormatHint: "Format attendu : 31/12/2026",
@@ -230,6 +243,9 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingPlatform: "Plateforme par défaut",
       settingDuration: "Durée par défaut (minutes)",
       settingAudience: "Public cible par défaut",
+      typeRequired: "Veuillez choisir un type de vidéo",
+      platformRequired: "Veuillez choisir une plateforme",
+      durationRequired: "Veuillez saisir une durée",
     },
     template: {
       title: "{theme}",
@@ -283,6 +299,8 @@ export const T: Record<AppLanguage, LanguagePack> = {
       modalTitle: "Create a video template",
       themePlaceholder: "Video theme *",
       durationPlaceholder: "Estimated duration",
+      typePlaceholder: "Video type",
+      platformPlaceholder: "Platform",
       minutes: "min",
       deadlinePlaceholder: "Deadline (mm/dd/yyyy)",
       deadlineFormatHint: "Expected format: 12/31/2026",
@@ -308,6 +326,9 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingPlatform: "Default platform",
       settingDuration: "Default duration (minutes)",
       settingAudience: "Default target audience",
+      typeRequired: "Please select a video type",
+      platformRequired: "Please select a platform",
+      durationRequired: "Please enter a duration",
     },
     template: {
       title: "{theme}",
@@ -361,6 +382,8 @@ export const T: Record<AppLanguage, LanguagePack> = {
       modalTitle: "Crear una plantilla de vídeo",
       themePlaceholder: "Tema del vídeo *",
       durationPlaceholder: "Duración estimada",
+      typePlaceholder: "Tipo de vídeo",
+      platformPlaceholder: "Plataforma",
       minutes: "min",
       deadlinePlaceholder: "Fecha límite (dd/mm/aaaa)",
       deadlineFormatHint: "Formato esperado: 31/12/2026",
@@ -386,6 +409,9 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingPlatform: "Plataforma predeterminada",
       settingDuration: "Duración predeterminada (minutos)",
       settingAudience: "Audiencia objetivo predeterminada",
+      typeRequired: "Por favor seleccione un tipo de vídeo",
+      platformRequired: "Por favor seleccione una plataforma",
+      durationRequired: "Por favor ingrese una duración",
     },
     template: {
       title: "{theme}",
@@ -439,6 +465,8 @@ export const T: Record<AppLanguage, LanguagePack> = {
       modalTitle: "動画テンプレートを作成",
       themePlaceholder: "動画のテーマ *",
       durationPlaceholder: "想定時間",
+      typePlaceholder: "動画の種類",
+      platformPlaceholder: "プラットフォーム",
       minutes: "分",
       deadlinePlaceholder: "締切 (yyyy/mm/dd)",
       deadlineFormatHint: "入力形式: 2026/12/31",
@@ -464,6 +492,9 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingPlatform: "既定のプラットフォーム",
       settingDuration: "既定の時間 (分)",
       settingAudience: "既定のターゲット視聴者",
+      typeRequired: "動画の種類を選択してください",
+      platformRequired: "プラットフォームを選択してください",
+      durationRequired: "動画の長さを入力してください",
     },
     template: {
       title: "{theme}",
@@ -517,6 +548,8 @@ export const T: Record<AppLanguage, LanguagePack> = {
       modalTitle: "비디오 템플릿 만들기",
       themePlaceholder: "비디오 주제 *",
       durationPlaceholder: "예상 길이",
+      typePlaceholder: "비디오 유형",
+      platformPlaceholder: "플랫폼",
       minutes: "분",
       deadlinePlaceholder: "마감일 (yyyy. mm. dd.)",
       deadlineFormatHint: "입력 형식: 2026. 12. 31.",
@@ -542,6 +575,9 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingPlatform: "기본 플랫폼",
       settingDuration: "기본 길이 (분)",
       settingAudience: "기본 타겟 시청자",
+      typeRequired: "비디오 유형을 선택해 주세요",
+      platformRequired: "플랫폼을 선택해 주세요",
+      durationRequired: "길이를 입력해 주세요",
     },
     template: {
       title: "{theme}",
@@ -595,6 +631,8 @@ export const T: Record<AppLanguage, LanguagePack> = {
       modalTitle: "创建视频模板",
       themePlaceholder: "视频主题 *",
       durationPlaceholder: "预计时长",
+      typePlaceholder: "视频类型",
+      platformPlaceholder: "平台",
       minutes: "分钟",
       deadlinePlaceholder: "截止日期 (yyyy/mm/dd)",
       deadlineFormatHint: "输入格式: 2026/12/31",
@@ -620,6 +658,9 @@ export const T: Record<AppLanguage, LanguagePack> = {
       settingPlatform: "默认平台",
       settingDuration: "默认时长 (分钟)",
       settingAudience: "默认目标观众",
+      typeRequired: "请选择视频类型",
+      platformRequired: "请选择平台",
+      durationRequired: "请输入时长",
     },
     template: {
       title: "{theme}",
