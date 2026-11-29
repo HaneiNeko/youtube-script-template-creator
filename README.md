@@ -16,44 +16,33 @@ Obsidian plugin that generates structured Markdown templates for internet video 
 
 ### 1. Install Obsidian
 
-- Download Obsidian from [obsidian.md](https://obsidian.md) and install it.
-- Open Obsidian and **create a vault** (or use an existing one). The vault is a regular folder on your computer — on Windows, the default location is `%USERPROFILE%\Documents\Obsidian Vault`.
+- Download Obsidian from [obsidian.md](https://obsidian.md), install it, then **create a vault** (or use an existing one).
+- The default vault location on Windows is `%USERPROFILE%\Documents\Obsidian Vault`.
 
-### 2. Run the installer (Windows)
+### 2. Run the installer (`Install-Plugin.bat`)
 
-The repo ships with a standalone installer: **`Install-Plugin.bat`** at the root of this project.
+This repo includes **`Install-Plugin.bat`**, which copies the plugin into your vault automatically.
 
-1. Get the files (either clone the repo, or download the release files):
+1. Download the repo (or clone it):
+   ```bash
+   git clone https://github.com/HaneiNeko/youtube-script-template-creator.git
    ```
-   main.js
-   manifest.json
-   Install-Plugin.bat
-   ```
-2. Place the three files in the same folder, then **double-click `Install-Plugin.bat`** (or run it from PowerShell).
-3. The script will:
-   - Check that `main.js` and `manifest.json` sit next to the script ;
-   - Find your vault in `%USERPROFILE%\Documents\Obsidian Vault` (edit the `USER_OBSIDIAN_VAULT` variable at the top of the script if your vault is elsewhere) ;
-   - Create the folder `.obsidian\plugins\youtube-script-template\` inside your vault ;
-   - Copy `manifest.json` and `main.js` (and `styles.css` if present) into it ;
-   - Print the target folder and close.
+2. **Double-click `Install-Plugin.bat`** (in the repo folder).
+3. Wait for the "Installation terminee" message, then press any key to close the window.
+
+The script copies `manifest.json` and `main.js` into `your-vault\.obsidian\plugins\youtube-script-template\`.
+If your vault is not in `Documents\Obsidian Vault`, open the script in Notepad and change the `USER_OBSIDIAN_VAULT` line at the top.
 
 > **Manual alternative** (any OS) : copy `main.js` and `manifest.json` into
 > `your-vault/.obsidian/plugins/youtube-script-template/`
 
-### 3. Enable the plugin in Obsidian
+### 3. Activate the plugin in Obsidian
 
-1. **Completely close** Obsidian, then open it again.
-2. Go to **Settings → Community plugins** (or *Third-party plugins* on older versions).
-3. If it is not already on, turn **Restricted mode** *off* to open community plugins.
-4. Click **Refresh** in the Community plugins list.
+1. **Completely close Obsidian, then open it again** (so it sees the new plugin).
+2. Go to **Settings → Community plugins**.
+3. Turn **Restricted mode** *off* (if it is still on).
+4. In the plugin list, click **Refresh**.
 5. Find **Script Video Template Creator** and toggle it **on**.
-
-### 4. Use the plugin
-
-- Press `Ctrl+Alt+V` (macOS : `⌘+Alt+V`) to open the creation modal.
-- Fill in the required fields (theme, duration, video type, platform) and the optional ones (deadline, target audience, keywords, destination folder).
-- Pick the template language with the flag buttons at the top of the modal.
-- Click **Create** : a new Markdown note is created in your vault and opened immediately.
 
 ## Usage
 
@@ -126,17 +115,6 @@ Accessible via **Settings → Script Video Template Creator** (the tab displays 
 - **Default target audience** (optional)
 
 Changes are auto-saved and re-prefill the modal at the next opening.
-
-## Development
-
-```bash
-npm install
-npm test          # Vitest tests (TemplateGenerator + i18n)
-npm run build     # generates main.js (CJS format, to copy to the vault)
-npm run dev       # build in watch mode
-```
-
-The build is in **CommonJS** (`--format=cjs`) : this is the format expected by Obsidian's plugin loader.
 
 ## Version and compatibility
 
